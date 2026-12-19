@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "controller=false,shape=block": {
+      "model": "extendedae_plus:assembler_matrix_crafter_plus"
+    },
+    "controller=true,shape=block": {
+      "model": "extendedae_plus:assembler_matrix_crafter_plus"
+    }
+  }
+}

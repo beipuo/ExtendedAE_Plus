@@ -1,0 +1,10 @@
+[
+  {
+    "modid": "extendedae_plus",
+    "name": "ExtendedAE Plus",
+    "description": "ExtendedAE Plus for Applied Energistics 2 Supergiant",
+    "version": "${version}",
+    "mcversion": "1.12.2",
+    "credits": "ExtendedAE Plus contributors, GlodBlock and Sea_Kerman"
+  }
+]

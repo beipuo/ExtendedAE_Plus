@@ -1,0 +1,19 @@
+ExtendedAE Plus for AE2 Supergiant
+
+The original ExtendedAE Plus source is available under LGPL-3.0-or-later.
+The copyright holders reserve all rights in the original ExtendedAE Plus
+resources including their copies under src/supergiant/resources and in
+distributed JARs. See LICENSE and LICENSE-RESOURCES.
+
+The circuit cutter implementation is adapted to Cleanroom 1.12.2 from
+GlodBlock/ExtendedAE (https://github.com/GlodBlock/ExtendedAE).
+The original project includes LICENSE-ExtendedAE.txt (LGPL version 3).
+ExtendedAE credits Sea_Kerman for textures and models.
+Original ExtendedAE resources in assets/extendedae_plus include
+  textures/block/circuit_cutter/*
+  textures/block/silicon_block.png
+  textures/block/assembler_matrix_glass.png (original glass/full.png)
+  textures/guis/circuit_cutter.png
+  models/block/circuit_cutter_{on,off}.json (namespace adjusted)
+Their original license and attribution apply. The super cutter's additional
+textures originate from ExtendedAE Plus.

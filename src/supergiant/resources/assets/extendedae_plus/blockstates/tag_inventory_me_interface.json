@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "normal": {
+      "model": "extendedae_plus:tag_inventory_me_interface"
+    }
+  }
+}

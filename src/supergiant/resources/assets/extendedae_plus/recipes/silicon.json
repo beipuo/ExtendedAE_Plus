@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "extendedae_plus:silicon_block"
+    }
+  ],
+  "result": {
+    "item": "ae2:silicon",
+    "count": 9
+  }
+}

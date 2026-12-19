@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "result": {
+    "item": "extendedae_plus:tag_inventory_me_interface"
+  },
+  "ingredients": [
+    {
+      "item": "ae2:interface"
+    },
+    {
+      "item": "ae2:od_export_bus"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "controller=false,shape=block": {
+      "model": "extendedae_plus:super_assembler_matrix_wall"
+    },
+    "controller=true,shape=block": {
+      "model": "extendedae_plus:super_assembler_matrix_wall"
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "normal": {
+      "model": "extendedae_plus:silicon_block"
+    }
+  }
+}

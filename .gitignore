@@ -88,7 +88,7 @@ classes/
 
 # Reference source code (should not be tracked)
 # Gradle wrapper (optional - some prefer to commit this)
-# gradle/wrapper/gradle-wrapper.jar
+!gradle/wrapper/gradle-wrapper.jar
 # gradle/wrapper/gradle-wrapper.properties
 
 # Local configuration

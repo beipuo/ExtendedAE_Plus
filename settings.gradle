@@ -1,10 +1,18 @@
 pluginManagement {
     repositories {
-        maven { url "https://maven.fabricmc.net/" }
-        maven { url "https://maven.architectury.dev/" }
-        maven { url "https://files.minecraftforge.net/maven/" }
+        maven { url = 'https://maven.outlands.top/releases' }
+        mavenCentral()
         gradlePluginPortal()
+        maven { url = 'https://maven.minecraftforge.net' }
+        maven { url = 'https://maven.fabricmc.net' }
+    }
+    resolutionStrategy {
+        eachPlugin {
+            if (requested.id.id == 'net.neoforged.moddev.mcpforge') {
+                useModule("io.github.ruixuqi:moddev-gradle:${requested.version}")
+            }
+        }
     }
 }
 
-rootProject.name = 'extendedae_plus'
+rootProject.name = 'ExtendedAE-Plus-Supergiant'

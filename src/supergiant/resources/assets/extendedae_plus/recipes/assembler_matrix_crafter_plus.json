@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "result": {
+    "item": "extendedae_plus:assembler_matrix_crafter_plus"
+  },
+  "pattern": [
+    "BRB",
+    "RLR",
+    "BRB"
+  ],
+  "key": {
+    "B": {
+      "item": "extendedae_plus:super_assembler_matrix_wall"
+    },
+    "L": {
+      "item": "minecraft:nether_star"
+    },
+    "R": {
+      "item": "ae2:molecular_assembler"
+    }
+  }
+}

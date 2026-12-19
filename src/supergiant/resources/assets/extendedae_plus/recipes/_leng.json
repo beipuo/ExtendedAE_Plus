@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " W ",
+    "WCW",
+    " W "
+  ],
+  "key": {
+    "W": {
+      "item": "minecraft:wool"
+    },
+    "C": {
+      "item": "extendedae_plus:circuit_cutter"
+    }
+  },
+  "result": {
+    "item": "extendedae_plus:_leng",
+    "count": 1
+  }
+}

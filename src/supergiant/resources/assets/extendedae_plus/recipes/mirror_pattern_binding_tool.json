@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "result": {
+    "item": "extendedae_plus:mirror_pattern_binding_tool"
+  },
+  "pattern": [
+    "  A",
+    "BCD",
+    "BBB"
+  ],
+  "key": {
+    "A": {
+      "item": "ae2:wireless_receiver"
+    },
+    "B": {
+      "item": "minecraft:iron_ingot"
+    },
+    "C": {
+      "item": "minecraft:redstone"
+    },
+    "D": {
+      "item": "ae2:calculation_processor"
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SSS",
+    "SSS",
+    "SSS"
+  ],
+  "key": {
+    "S": {
+      "item": "ae2:silicon"
+    }
+  },
+  "result": {
+    "item": "extendedae_plus:silicon_block",
+    "count": 1
+  }
+}

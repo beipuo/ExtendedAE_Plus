@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "result": {
+    "item": "extendedae_plus:assembler_matrix_upload_core"
+  },
+  "ingredients": [
+    {
+      "item": "extendedae_plus:super_assembler_matrix_wall"
+    },
+    {
+      "item": "minecraft:lever"
+    }
+  ]
+}

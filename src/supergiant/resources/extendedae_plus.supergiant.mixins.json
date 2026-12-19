@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.extendedae_plus.mixin",
+  "mixins": [
+    "OreFilterAccess", "ProviderBatchMixin", "ProviderMenuMixin", "MatrixAssemblerMixin", "MatrixTerminalPacketMixin",
+    "UploadSessionMixin", "UploadMenuMixin", "UploadSlotAccess", "UploadRoutingMixin", "EncodingMixin"
+  ],
+  "client": ["UploadOverlayMixin", "MatrixTerminalEntryMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

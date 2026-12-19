@@ -1,0 +1,50 @@
+{
+  "type": "ae2:crystal_assembler",
+  "input_items": [
+    {
+      "ingredient": {
+        "item": "ae2:machine_frame"
+      }
+    },
+    {
+      "ingredient": {
+        "item": "ae2:engineering_processor"
+      },
+      "amount": 8
+    },
+    {
+      "ingredient": {
+        "item": "ae2:calculation_processor_press"
+      }
+    },
+    {
+      "ingredient": {
+        "item": "ae2:engineering_processor_press"
+      }
+    },
+    {
+      "ingredient": {
+        "item": "ae2:logic_processor_press"
+      }
+    },
+    {
+      "ingredient": {
+        "item": "ae2:silicon_press"
+      }
+    },
+    {
+      "ingredient": {
+        "item": "ae2:concurrent_processor_press"
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:iron_block"
+      }
+    }
+  ],
+  "output": {
+    "item": "extendedae_plus:circuit_cutter",
+    "count": 1
+  }
+}

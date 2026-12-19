@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "result": {
+    "item": "extendedae_plus:wireless_transceiver"
+  },
+  "pattern": [
+    "RRR",
+    "RLR",
+    "RRR"
+  ],
+  "key": {
+    "L": {
+      "item": "ae2:quantum_link"
+    },
+    "R": {
+      "item": "ae2:quantum_ring"
+    }
+  }
+}

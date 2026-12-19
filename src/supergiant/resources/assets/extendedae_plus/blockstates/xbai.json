@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "extendedae_plus:xbai"
+    },
+    "facing=east": {
+      "model": "extendedae_plus:xbai",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "extendedae_plus:xbai",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "extendedae_plus:xbai",
+      "y": 270
+    }
+  }
+}

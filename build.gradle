@@ -1,263 +1,98 @@
 plugins {
-    id 'dev.architectury.loom' version '1.10-SNAPSHOT'
-    id 'maven-publish'
-    id 'com.github.johnrengelman.shadow' version '8.1.1'
+    id 'java'
+    id 'net.neoforged.moddev.mcpforge' version '2.0.185-legacy'
 }
 
-group = project.maven_group
-version = project.mod_version
+group = 'com.extendedae_plus'
+version = mod_version
+base.archivesName = 'ExtendedAE-Plus-1.12.2'
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
-base {
-    archivesName = project.archives_name
-}
-
-sourceSets {
-    main {
-        resources {
-            srcDir 'src/generated/resources'
-        }
-    }
-}
-
-loom {
-    silentMojangMappingsLicense()
-
-    forge {
-        mixinConfig 'extendedae_plus.mixins.json'
-    }
-
-    runs {
-        data {
-            data()
-            name "Data Generation"
-            // IDE 启动时传入参数
-            programArgs.addAll(
-                    '--mod', project.name, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
-            )
-        }
-    }
+// The upstream Forge 1.20 sources stay available for comparing subsequent ports.
+sourceSets.main {
+    java.setSrcDirs(['src/supergiant/java'])
+    resources.setSrcDirs(['src/supergiant/resources'])
 }
 
 repositories {
-    flatDir {
-        dirs 'libs'
-    }
-    mavenLocal()
     mavenCentral()
-    maven {
-        name = "Architectury"
-        url = "https://maven.architectury.dev/"
-        content {
-            includeGroup "dev.architectury"
-        }
-    }
-    maven {
-        url = "https://cursemaven.com"
-        content {
-            includeGroup "curse.maven"
-        }
-    }
-    maven {
-        url = "https://maven.blamejared.com/"
-    }
-    maven {
-        url = "https://dvs1.progwml6.com/files/maven/"
-        content {
-            includeGroup "mezz.jei"
-        }
-    }
-    maven {
-        name = "Modmaven"
-        url = "https://modmaven.dev/"
-    }
-    maven {
-        url "https://maven.shedaniel.me/"
-        content {
-            includeGroup "me.shedaniel"
-            includeGroup "me.shedaniel.cloth"
-            includeGroup "dev.architectury"
-        }
-    }
-    maven { url "https://repo.spongepowered.org/maven" }
-    maven { url "https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/" }
-    maven {
-        name = "TerraformersMC"
-        url = "https://maven.terraformersmc.com/releases/"
+    maven { url = 'https://maven.cleanroommc.com' }
+    maven { url = 'https://maven.minecraftforge.net' }
+}
+
+mcpForge {
+    enable {
+        cleanroomVersion = cleanroom_version
+        mcpMappings = 'de.oceanlabs.mcp:mcp_stable:39-1.12@zip'
+        obfuscateJar = true
     }
 }
 
+def modDir = file(providers.gradleProperty('modsDir').getOrElse('libs'))
 dependencies {
-    minecraft "net.minecraft:minecraft:${minecraft_version}"
-    mappings loom.officialMojangMappings()
-    forge "net.minecraftforge:forge:${forge_version}"
-    annotationProcessor "org.spongepowered:mixin:${mixin_version}:processor"
-
-    // MixinExtras
-    compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:0.5.4"))
-    implementation(include("io.github.llamalad7:mixinextras-forge:0.5.4"))
-
-    //extendedae
-    modImplementation "curse.maven:glodium-957920:${glodium_version}"
-    //extendedAE
-    modImplementation "curse.maven:ex-pattern-provider-892005:8615273"
-
-    //ae2
-    modImplementation "appeng:appliedenergistics2-forge:${ae2_version}"
-    modImplementation "org.appliedenergistics:guideme:${guideme_version}"
-    modCompileOnly "curse.maven:applied-energistics-2-wireless-terminals-459929:${wireless_terminals_version}"
-    modRuntimeOnly "curse.maven:applied-energistics-2-wireless-terminals-459929:${wireless_terminals_version}"
-    modCompileOnly "curse.maven:applied-flux-965012:7072853"
-    modRuntimeOnly "curse.maven:applied-flux-965012:7072853"
-    modImplementation "curse.maven:mega-cells-622112:${mega_cells_version}"
-    modImplementation "curse.maven:applied-mekanistics-574300:7244744"
-
-    //mae2
-    //modRuntimeOnly "curse.maven:modern-ae2-additions-1028068:6827727"
-    modCompileOnly "curse.maven:modern-ae2-additions-1028068:6827727"
-
-    //aea
-    modCompileOnly "curse.maven:advancedae-1084104:6939473"
-    modRuntimeOnly "curse.maven:advancedae-1084104:6939473"
-
-    // JEI 是可选兼容：仅在开发编译和运行测试环境提供，不作为硬依赖打入模组
-    // 完整包已包含内部模块，禁止将传递的注解库作为模组重映射，避免 Forge 扫描 Multi-Release JAR 崩溃。
-    modCompileOnly("mezz.jei:jei-${minecraft_version}-forge:${jei_version}") {
-        transitive = false
+    // Already deobfuscated development jars can also be supplied for offline builds.
+    if (providers.gradleProperty('ae2sDev').isPresent()) {
+        implementation files(property('ae2sDev'))
+    } else {
+        modImplementation files(new File(modDir, "AppliedEnergistics2-Supergiant-${ae2s_version}.jar"))
     }
-    // EMI 同为可选兼容：编译期 API + 运行期按 use_Xei 开关注入
-    modCompileOnly "dev.emi:emi-forge:${emi_version}"
-
-    // setup Xei (EMI/REI/JEI) using project property 'use_Xei'
-    switch (project.findProperty('use_Xei') ?: 'emi') {
-        case 'emi':
-            modRuntimeOnly "dev.emi:emi-forge:${emi_version}"
-            break
-        case 'jei':
-            modRuntimeOnly("mezz.jei:jei-${minecraft_version}-forge:${jei_version}") {
-                transitive = false
-            }
-            // Loom 会移除 JEI 的嵌套 JAR，开发运行时显式加载其配置模组。
-            modRuntimeOnly("net.mezzdev.config:mezz_config-${minecraft_version}-forge:0.6.6") {
-                transitive = false
-            }
-            forgeRuntimeLibrary "net.mezzdev:deduplicating-runner:0.1.0"
-            break
-        case 'emi_jei':
-            // EMI + JEI
-            modRuntimeOnly "dev.emi:emi-forge:${emi_version}"
-            modRuntimeOnly("mezz.jei:jei-${minecraft_version}-forge:${jei_version}") {
-                transitive = false
-            }
-            modRuntimeOnly("net.mezzdev.config:mezz_config-${minecraft_version}-forge:0.6.6") {
-                transitive = false
-            }
-            forgeRuntimeLibrary "net.mezzdev:deduplicating-runner:0.1.0"
-            break
-    }
-    modImplementation "curse.maven:jade-324717:${jade_version}"
-
-    // GregTech
-    modCompileOnly "curse.maven:gregtechceu-modern-890405:${gregtech_version}"
-    modCompileOnly "curse.maven:ldlib-626676:${ldlib_version}"
-
-    //curios
-    modImplementation "curse.maven:curios-309927:${curios_version}"
-
-    // Runtime test
-    modRuntimeOnly "dev.architectury:architectury-forge:9.2.14"
-    modRuntimeOnly "curse.maven:cloth-config-348521:5729105"
-
-    //jec：编译期仅需 API，运行期可选加载（代码侧以 ModList 守卫 + compat 层直连）
-    modCompileOnly "curse.maven:just-enough-characters-250702:6680042"
-    modRuntimeOnly "curse.maven:just-enough-characters-250702:6680042"
-
-    //geckolib
-    modRuntimeOnly "curse.maven:geckolib-388172:6920925"
-    //mclib运行时
-    forgeRuntimeLibrary "com.eliotlash.mclib:mclib:20"
-
-    // compileOnly 供代码编译
-    include "curse.maven:configuration-444699:5840405"
-    modImplementation "curse.maven:configuration-444699:5840405"
-
-    //ftbteams
-    modCompileOnly "curse.maven:ftb-teams-forge-404468:6130786"
-    modCompileOnly "curse.maven:ftb-library-forge-404465:6807424"
-    modRuntimeOnly "curse.maven:ftb-teams-forge-404468:6130786"
-    modRuntimeOnly "curse.maven:ftb-library-forge-404465:6807424"
-
-    //MEK
-    modImplementation "curse.maven:mekanism-268560:6552911"
-
-    //建筑手杖
-    modImplementation "curse.maven:construction-wand-399558:4684054"
-
-
-    //runtimeonlt lib
-    modRuntimeOnly fileTree(dir: 'libs', includes: ['*.jar'])
-}
-
-compileJava {
-    options.compilerArgs += ['-Xlint:-deprecation', '-Xlint:-removal', '-Xlint:-unchecked']
-}
-
-processResources {
-    inputs.property 'version', project.version
-
-    filesMatching('META-INF/mods.toml') {
-        expand version: project.version
+    if (providers.gradleProperty('heiDev').isPresent()) {
+        compileOnly files(property('heiDev'))
+    } else {
+        modCompileOnly files(new File(modDir, "HadEnoughItems_1.12.2-${hei_version}.jar"))
     }
 }
 
-java {
-    // Loom will automatically attach sourcesJar to a RemapSourcesJar task and to the "build" task
-    // if it is present.
-    // If you remove this line, sources will not be generated.
-    withSourcesJar()
-
-    sourceCompatibility = JavaVersion.VERSION_17
-    targetCompatibility = JavaVersion.VERSION_17
-}
-
-// 在发布包和源码包中附带代码与资源的许可声明
-['jar', 'sourcesJar'].each { jarTaskName ->
-    tasks.named(jarTaskName, Jar).configure {
-        from('.') {
-            include 'LICENSE', 'LICENSE-RESOURCES'
-        }
-    }
+mixin {
+    config 'extendedae_plus.supergiant.mixins.json'
+    writeConfigsToJarManifest = true
 }
 
 tasks.withType(JavaCompile).configureEach {
-    it.options.release = 17
+    options.encoding = 'UTF-8'
+    // All injection points target AE2S members with stable names.
+    options.compilerArgs += ['-proc:none', '-Xmaxerrs', '200']
 }
 
-// Configure Maven publishing.
-publishing {
-    publications {
-        mavenJava(MavenPublication) {
-            from components.java
-            pom {
-                licenses {
-                    license {
-                        name = 'GNU Lesser General Public License v3.0 or later (code)'
-                        url = 'https://www.gnu.org/licenses/lgpl-3.0.en.html'
-                        distribution = 'repo'
-                    }
-                    license {
-                        name = 'All Rights Reserved (resources)'
-                        distribution = 'repo'
-                    }
-                }
-            }
+processResources {
+    inputs.property('version', project.version)
+    filesMatching('mcmod.info') { expand(version: project.version) }
+    // Keep one copy of original artwork and only package resources used by this port.
+    from('src/main/resources/assets/extendedae_plus') {
+        into 'assets/extendedae_plus'
+        include 'structures/ultimate_super_assembler_matrix.json'
+        include 'models/block/wirelesstransceiver/*.json', 'textures/block/wireless_transceiver/**'
+        include 'models/block/mirror_pattern_provider*.json', 'textures/block/mirror_pattern_provider/**'
+        include 'models/block/assembler_matrix_*.json', 'textures/block/assembler_matrix_*.png'
+        include 'models/block/super_assembler_matrix_frame_*_*.json', 'models/block/super_assembler_matrix_wall.json'
+        include 'textures/block/matrix_frame_connections/**', 'textures/block/super_circuit_cutter*.png'
+        include 'textures/block/drive/cells/infinity_biginteger_cell.png'
+        include 'models/block/drive/cells/infinity_biginteger_cell.json'
+        include 'textures/item/core/infinity_core.png'
+        ['network_pattern_controller', 'tag_inventory_me_interface', 'c-h716', '_leng', 'xbai', 'fish_dan_'].each {
+            include "models/block/${it}.json"
+        }
+        ['network_pattern_controller', 'tag_inventory_me_interface', 'iava_user', '_feng_fumo', 'xbai',
+         'beam_former_yudan', 'yudan', 'infinity_biginteger_cell'].each {
+            include "textures/block/${it}.png*"
+        }
+        ['channel_card', 'mirror_pattern_binding_tool', 'ultimate_super_assembler_matrix_builder',
+         'oblivion_singularity', 'infinity_biginteger_cell'].each {
+            include "textures/item/${it}.png*"
         }
     }
+}
 
-    // See https://docs.gradle.org/current/userguide/publishing_maven.html for information on how to set up publishing.
-    repositories {
-        // Add repositories to publish to here.
-        // Notice: This block does NOT have the same function as the block in the top level.
-        // The repositories here will be used for publishing your artifact, not for
-        // retrieving dependencies.
+jar {
+    from(['LICENSE', 'LICENSE-RESOURCES', 'NOTICE-SUPERGIANT', 'LICENSE-ExtendedAE.txt']) { into 'META-INF' }
+    manifest {
+        attributes('Implementation-Title': project.name, 'Implementation-Version': project.version)
     }
 }
+
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+defaultTasks 'assemble'

@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "push_direction=all": {
+      "model": "extendedae_plus:mirror_pattern_provider"
+    },
+    "push_direction=up": {
+      "model": "extendedae_plus:mirror_pattern_provider_oriented",
+      "x": 0
+    },
+    "push_direction=down": {
+      "model": "extendedae_plus:mirror_pattern_provider_oriented",
+      "x": 180
+    },
+    "push_direction=north": {
+      "model": "extendedae_plus:mirror_pattern_provider_oriented",
+      "x": 90
+    },
+    "push_direction=east": {
+      "model": "extendedae_plus:mirror_pattern_provider_oriented",
+      "y": 90,
+      "x": 90
+    },
+    "push_direction=south": {
+      "model": "extendedae_plus:mirror_pattern_provider_oriented",
+      "y": 180,
+      "x": 90
+    },
+    "push_direction=west": {
+      "model": "extendedae_plus:mirror_pattern_provider_oriented",
+      "y": 270,
+      "x": 90
+    }
+  }
+}

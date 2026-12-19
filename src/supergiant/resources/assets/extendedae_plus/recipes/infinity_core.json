@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SNS",
+    "COC",
+    "DED"
+  ],
+  "key": {
+    "S": {
+      "item": "ae2:spatial_cell_component_128"
+    },
+    "N": {
+      "item": "minecraft:nether_star"
+    },
+    "C": {
+      "item": "ae2:cell_component_256k"
+    },
+    "O": {
+      "item": "extendedae_plus:oblivion_singularity"
+    },
+    "D": {
+      "item": "ae2:dense_energy_cell"
+    },
+    "E": {
+      "item": "ae2:quantum_link"
+    }
+  },
+  "result": {
+    "item": "extendedae_plus:infinity_core",
+    "count": 1
+  }
+}

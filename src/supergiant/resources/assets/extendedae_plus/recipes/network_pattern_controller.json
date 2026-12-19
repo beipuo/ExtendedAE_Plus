@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "result": {
+    "item": "extendedae_plus:network_pattern_controller"
+  },
+  "ingredients": [
+    {
+      "item": "ae2:terminal"
+    },
+    {
+      "item": "ae2:pattern_provider"
+    },
+    {
+      "item": "ae2:network_tool"
+    }
+  ]
+}

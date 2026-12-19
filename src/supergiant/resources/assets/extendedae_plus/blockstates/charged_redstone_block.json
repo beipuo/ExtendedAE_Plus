@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "normal": {
+      "model": "extendedae_plus:charged_redstone_block"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+	"parent": "extendedae_plus:block/circuit_cutter_off",
+	"textures": {
+		"saw": "extendedae_plus:block/circuit_cutter/saw_on"
+	}
+}

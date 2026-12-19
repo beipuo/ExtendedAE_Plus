@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " W ",
+    "WCW",
+    " W "
+  ],
+  "key": {
+    "W": {
+      "item": "minecraft:wool"
+    },
+    "C": {
+      "item": "extendedae_plus:channel_card"
+    }
+  },
+  "result": {
+    "item": "extendedae_plus:fish_dan_",
+    "count": 1
+  }
+}

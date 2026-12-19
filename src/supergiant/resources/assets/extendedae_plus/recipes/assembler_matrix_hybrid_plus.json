@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "result": {
+    "item": "extendedae_plus:assembler_matrix_hybrid_plus"
+  },
+  "ingredients": [
+    {
+      "item": "extendedae_plus:assembler_matrix_crafter_plus"
+    },
+    {
+      "item": "extendedae_plus:assembler_matrix_pattern_plus"
+    }
+  ]
+}
