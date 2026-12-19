@@ -5,12 +5,30 @@ import ae2.tile.AEBaseTile;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
 public class DeviceBlock<T extends AEBaseTile> extends AEBaseTileBlock<T> {
+    public static class NonFull<T extends AEBaseTile> extends DeviceBlock<T> {
+        private final BlockRenderLayer layer;
+
+        public NonFull(Class<T> tileType, BlockRenderLayer layer) {
+            super(tileType);
+            this.layer = layer;
+            setFullSize();
+            setOpaque();
+            setLightOpacity(0);
+        }
+
+        @Override
+        public BlockRenderLayer getRenderLayer() {
+            return layer;
+        }
+    }
+
     public DeviceBlock(Class<T> tileType) {
         super(Material.IRON);
         setTileEntity(tileType);

@@ -1,7 +1,7 @@
 package com.extendedae_plus.client;
 
 import ae2.api.client.PatternProviderGuiInitEvent;
-import ae2.client.gui.Icon;
+import ae2.client.gui.style.Blitter;
 import ae2.container.implementations.ContainerPatternProvider;
 import ae2.client.gui.widgets.DynamicIconButton;
 import com.extendedae_plus.ExtendedAEPlus;
@@ -54,6 +54,12 @@ public final class ProviderControls {
                 && Long.parseLong(text) <= Integer.MAX_VALUE;
     }
 
+    static void drawBatchIcon(boolean enabled, int x, int y, int size, int depth) {
+        // This port uses the legacy batch limit, without machine-aware dispatch.
+        Blitter.texture(ExtendedAEPlus.id("textures/gui/smart_doubling_modes.png"), 48, 16)
+                .src(enabled ? 32 : 0, 0, 16, 16).dest(x, y, size, size).zOffset(depth).blit();
+    }
+
     private static BatchSettings settings() {
         var player = Minecraft.getMinecraft().player;
         if (player != null && player.openContainer instanceof ContainerPatternProvider menu) {
@@ -66,7 +72,7 @@ public final class ProviderControls {
     public static void addButton(PatternProviderGuiInitEvent event) {
         if (event.getHost().isReadOnly()) return;
         event.addToLeftToolbar(new DynamicIconButton(
-                () -> settings().enabled() ? Icon.S_MERGE_ENABLED : Icon.S_MERGE_DISABLED,
+                () -> null,
                 new TextComponentTranslation("gui.extendedae_plus.batch_title"),
                 () -> List.of(new TextComponentTranslation("gui.extendedae_plus.batch_title"),
                         new TextComponentTranslation("gui.extendedae_plus.batch_toggle",
@@ -78,6 +84,22 @@ public final class ProviderControls {
                         MenuNetwork.send(menu, 0, new NBTTagCompound());
                     }
                 }) {
+            @Override
+            public void drawButton(Minecraft client, int mouseX, int mouseY, float ticks) {
+                super.drawButton(client, mouseX, mouseY, ticks);
+                if (!visible) return;
+                int offset = hovered ? 1 : 0;
+                if (isHalfSize()) {
+                    // Match AE2S's half-pixel toolbar movement without rounding the origin.
+                    GlStateManager.pushMatrix();
+                    GlStateManager.translate(x + 0.25F, y + (1 + offset) * 0.5F, 0F);
+                    drawBatchIcon(settings().enabled(), 0, 0, 8, 20);
+                    GlStateManager.popMatrix();
+                } else {
+                    drawBatchIcon(settings().enabled(), x, y + 1 + offset, 16, 3);
+                }
+            }
+
             @Override
             public boolean mousePressed(Minecraft client, int x, int y) {
                 boolean pressed = super.mousePressed(client, x, y);

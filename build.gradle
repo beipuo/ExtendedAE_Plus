@@ -68,23 +68,19 @@ processResources {
     from('src/main/resources/assets/extendedae_plus') {
         into 'assets/extendedae_plus'
         include 'structures/ultimate_super_assembler_matrix.json'
-        include 'models/block/wirelesstransceiver/*.json', 'textures/block/wireless_transceiver/**'
         include 'models/block/mirror_pattern_provider*.json', 'textures/block/mirror_pattern_provider/**'
         include 'models/block/assembler_matrix_*.json', 'textures/block/assembler_matrix_*.png'
         include 'models/block/super_assembler_matrix_frame_*_*.json', 'models/block/super_assembler_matrix_wall.json'
         include 'textures/block/matrix_frame_connections/**'
-        include 'textures/block/drive/cells/infinity_biginteger_cell.png'
-        include 'models/block/drive/cells/infinity_biginteger_cell.json'
-        include 'textures/item/core/infinity_core.png'
-        ['network_pattern_controller', 'tag_inventory_me_interface', 'c-h716', '_leng', 'xbai', 'fish_dan_'].each {
+        ['tag_inventory_me_interface', 'c-h716', '_leng', 'xbai', 'fish_dan_'].each {
             include "models/block/${it}.json"
         }
-        ['network_pattern_controller', 'tag_inventory_me_interface', 'iava_user', '_feng_fumo', 'xbai',
+        ['iava_user', '_feng_fumo', 'xbai',
          'beam_former_yudan', 'yudan', 'infinity_biginteger_cell'].each {
             include "textures/block/${it}.png*"
         }
-        ['channel_card', 'mirror_pattern_binding_tool', 'ultimate_super_assembler_matrix_builder',
-         'oblivion_singularity', 'infinity_biginteger_cell'].each {
+        ['mirror_pattern_binding_tool', 'ultimate_super_assembler_matrix_builder',
+         'oblivion_singularity'].each {
             include "textures/item/${it}.png*"
         }
     }

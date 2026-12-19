@@ -1,22 +1,22 @@
 {
   "variants": {
     "state=0": {
-      "model": "extendedae_plus:wirelesstransceiver/lable_wireless_transceiver_on"
+      "model": "extendedae_plus:wireless_transceiver/lable_wireless_transceiver_on"
     },
     "state=1": {
-      "model": "extendedae_plus:wirelesstransceiver/lable_wireless_transceiver_on"
+      "model": "extendedae_plus:wireless_transceiver/lable_wireless_transceiver_on"
     },
     "state=2": {
-      "model": "extendedae_plus:wirelesstransceiver/lable_wireless_transceiver_on"
+      "model": "extendedae_plus:wireless_transceiver/lable_wireless_transceiver_on"
     },
     "state=3": {
-      "model": "extendedae_plus:wirelesstransceiver/lable_wireless_transceiver_on"
+      "model": "extendedae_plus:wireless_transceiver/lable_wireless_transceiver_on"
     },
     "state=4": {
-      "model": "extendedae_plus:wirelesstransceiver/lable_wireless_transceiver_on"
+      "model": "extendedae_plus:wireless_transceiver/lable_wireless_transceiver_on"
     },
     "state=5": {
-      "model": "extendedae_plus:wirelesstransceiver/lable_wireless_transceiver_off"
+      "model": "extendedae_plus:wireless_transceiver/lable_wireless_transceiver_off"
     }
   }
 }

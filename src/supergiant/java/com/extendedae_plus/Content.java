@@ -51,7 +51,7 @@ public final class Content {
     public static final Block LABELED_RADIO = block("labeled_wireless_transceiver", new RadioBlock<>(LabeledRadioTile.class));
     public static final Item CHANNEL_CARD = item("channel_card", new ChannelCard());
     public static final Block MIRROR = block("mirror_pattern_provider", new MirrorBlock());
-    public static final Block CONTROLLER = block("network_pattern_controller", new DeviceBlock<>(ControllerTile.class));
+    public static final Block CONTROLLER = block("network_pattern_controller", new DeviceBlock.NonFull<>(ControllerTile.class, net.minecraft.util.BlockRenderLayer.CUTOUT));
     public static final Item BINDING_TOOL = item("mirror_pattern_binding_tool", new BindingTool());
     public static final Item OBLIVION = item("oblivion_singularity", new Item());
     public static final Item INFINITY_CORE = item("infinity_core", new Item());

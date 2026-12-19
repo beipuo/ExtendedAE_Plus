@@ -16,11 +16,11 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.World;
 
-public final class RadioBlock<T extends RadioTile> extends DeviceBlock<T> {
+public final class RadioBlock<T extends RadioTile> extends DeviceBlock.NonFull<T> {
     public static final PropertyInteger STATE = PropertyInteger.create("state", 0, 5);
 
     public RadioBlock(Class<T> tileType) {
-        super(tileType);
+        super(tileType, tileType == LabeledRadioTile.class ? net.minecraft.util.BlockRenderLayer.CUTOUT : net.minecraft.util.BlockRenderLayer.TRANSLUCENT);
         setDefaultState(getDefaultState().withProperty(STATE, 5));
     }
 
