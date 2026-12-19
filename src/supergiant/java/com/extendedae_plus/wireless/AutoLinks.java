@@ -53,6 +53,7 @@ public final class AutoLinks {
         final IGridNode port;
         final IGridConnection edge;
         int downstreamChannels;
+        int onlineBindings;
 
         Link(RadioTile radio, IGridNode port, IGridConnection edge) {
             this.radio = radio;
@@ -165,19 +166,25 @@ public final class AutoLinks {
 
     // Follow the device side only. A cable or another machine is not itself a second supply.
     // Never traverse the radio edge into the upstream grid.
-    private static int downstream(IGridNode root, IGridConnection excluded) {
+    private static int downstream(IGridNode root, Link link) {
+        var excluded = link == null ? null : link.edge;
         if (excluded != null && root.getConnections().size() == 1) {
+            link.onlineBindings = root.isOnline() ? 1 : 0;
             return root.hasFlag(GridFlags.REQUIRE_CHANNEL) && root.isOnline() ? 1 : 0;
         }
         var queue = new ArrayDeque<IGridNode>();
         var visited = new IdentityHashMap<IGridNode, Boolean>();
         queue.add(root);
         visited.put(root, true);
-        int demand = 0;
+        int demand = 0, online = 0;
         while (!queue.isEmpty()) {
             var node = queue.removeFirst();
             if (node.getOwner() instanceof TileController || RadioTile.isRadioNode(node)) return -1;
-            if (node.hasFlag(GridFlags.REQUIRE_CHANNEL) && node.isOnline()) demand++;
+            if (link != null && node.isOnline()) {
+                if (node.hasFlag(GridFlags.REQUIRE_CHANNEL)) demand++;
+                var binding = BOUND.get(node);
+                if (binding != null && link.radio.id().equals(binding.radio)) online++;
+            }
             for (var edge : node.getConnections()) {
                 if (edge == excluded) continue;
                 var other = edge.getOtherSide(node);
@@ -185,6 +192,7 @@ public final class AutoLinks {
                 if (visited.put(other, true) == null) queue.addLast(other);
             }
         }
+        if (link != null) link.onlineBindings = online;
         return demand;
     }
 
@@ -226,7 +234,7 @@ public final class AutoLinks {
                 LIVE.remove(node);
                 link.edge.destroy();
             } else {
-                int used = downstream(node, link.edge);
+                int used = downstream(node, link);
                 if (used < 0) {
                     LIVE.remove(node);
                     link.edge.destroy();
@@ -277,18 +285,12 @@ public final class AutoLinks {
             var link = LIVE.get(device);
             if (link == null || link.radio != radio || link.edge != edge || link.port != port) continue;
             if (routed) raw += edge.getUsedChannels();
+            devices += link.onlineBindings;
             if (device.isOnline()) {
-                devices++;
                 if (device.hasFlag(GridFlags.REQUIRE_CHANNEL)) required++;
             }
-            // A wireless bridge is the only upstream path for its downstream component.
-            // In ad-hoc mode every edge reports the grid total, so use local demand only.
-            int channels = routed ? edge.getUsedChannels() : 0;
-            if (channels == 0 && device.isPowered()) {
-                channels = link.downstreamChannels;
-                if (device.isOnline() && device.hasFlag(GridFlags.REQUIRE_CHANNEL)) channels = Math.max(1, channels);
-            }
-            used += channels;
+            // Zero is a valid routed reading. Ad-hoc edges all report the grid total.
+            used += routed ? edge.getUsedChannels() : link.downstreamChannels;
         }
         return new Traffic(devices, used, raw, required);
     }

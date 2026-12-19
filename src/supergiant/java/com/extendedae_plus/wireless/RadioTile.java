@@ -195,7 +195,7 @@ public class RadioTile extends AENetworkedTile {
             }
             int limit = faceCapacity(port, wire);
             if (port.grid().getPathingService().getControllerState() == ControllerState.CONTROLLER_ONLINE) {
-                load = Math.max(load, wire.getUsedChannels());
+                load = wire.getUsedChannels();
             }
             faces.put(entry.getKey(), new FaceUsage(load, limit));
             used += load;

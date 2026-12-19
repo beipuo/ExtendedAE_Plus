@@ -1,6 +1,12 @@
 # Changelog
 
 
+## [Supergiant 1.0.5]
+
+- 修正 TOP 无线收发器统计。有控制器时，各面按 AE2S 实际分配的频道显示，保留零读数。
+- 同一无线连接下，绑定到该收发器的在线设备分别计数。水晶装配器本身不占频道。
+- 区分收发器频率和 ME 频道用量。
+
 ## [Supergiant 1.0.4]
 
 适用于 Minecraft 1.12.2、Cleanroom 0.6.13-alpha 和 AE2 Supergiant 1.2.5。
