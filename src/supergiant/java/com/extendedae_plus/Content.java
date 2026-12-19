@@ -2,10 +2,6 @@ package com.extendedae_plus;
 
 import com.extendedae_plus.cutter.CutterBlock;
 import com.extendedae_plus.cutter.CutterTile;
-import com.extendedae_plus.matrix.MatrixBlock;
-import com.extendedae_plus.matrix.MatrixBuilder;
-import com.extendedae_plus.matrix.MatrixStructure;
-import com.extendedae_plus.matrix.MatrixTile;
 import com.extendedae_plus.provider.BindingTool;
 import com.extendedae_plus.provider.ControllerTile;
 import com.extendedae_plus.provider.MirrorBlock;
@@ -36,9 +32,7 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.registry.GameRegistry;
 
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.List;
-import java.util.Map;
 
 @Mod.EventBusSubscriber(modid = ExtendedAEPlus.ID)
 public final class Content {
@@ -65,8 +59,6 @@ public final class Content {
     public static final Block SILICON_BLOCK = block("silicon_block", new Block(Material.IRON).setHardness(3));
     public static final Block CHARGED_REDSTONE = Loader.isModLoaded("appflux")
             ? block("charged_redstone_block", new Block(Material.IRON).setHardness(3)) : null;
-    public static final Map<MatrixStructure.Part, Block> MATRIX_PARTS = registerMatrixParts();
-    public static final Item MATRIX_BUILDER = item("ultimate_super_assembler_matrix_builder", new MatrixBuilder());
 
     static {
         for (String doll : List.of("c-h716", "fish_dan_", "_leng", "xbai")) {
@@ -75,14 +67,6 @@ public final class Content {
     }
 
     private Content() {}
-
-    private static Map<MatrixStructure.Part, Block> registerMatrixParts() {
-        var parts = new EnumMap<MatrixStructure.Part, Block>(MatrixStructure.Part.class);
-        for (var part : MatrixStructure.Part.values()) {
-            parts.put(part, block(part.id.getPath(), new MatrixBlock(part)));
-        }
-        return Map.copyOf(parts);
-    }
 
     private static Block block(String name, Block block) {
         block.setRegistryName(ExtendedAEPlus.id(name));
@@ -109,8 +93,6 @@ public final class Content {
         registerTile(LABELED_RADIO, LabeledRadioTile.class);
         registerTile(MIRROR, MirrorTile.class);
         registerTile(CONTROLLER, ControllerTile.class);
-        registerTile(MATRIX_PARTS.get(MatrixStructure.Part.WALL), MatrixTile.class);
-        GameRegistry.registerTileEntity(com.extendedae_plus.matrix.MatrixPort.class, ExtendedAEPlus.id("matrix_port"));
     }
 
     private static void registerTile(Block block, Class<? extends TileEntity> tile) {

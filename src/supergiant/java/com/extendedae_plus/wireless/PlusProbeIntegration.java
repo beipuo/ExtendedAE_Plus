@@ -2,7 +2,6 @@ package com.extendedae_plus.wireless;
 
 import ae2.api.integrations.theoneprobe.TopIntegration;
 import com.extendedae_plus.cutter.CutterTile;
-import com.extendedae_plus.matrix.MatrixTile;
 import mcjty.theoneprobe.api.IProbeHitData;
 import mcjty.theoneprobe.api.IProbeInfo;
 import mcjty.theoneprobe.api.IProbeInfoProvider;
@@ -30,11 +29,6 @@ public final class PlusProbeIntegration implements TopIntegration, IProbeInfoPro
         if (world.isRemote || !world.isBlockLoaded(hit.getPos())) return;
         switch (world.getTileEntity(hit.getPos())) {
             case RadioTile radio -> addRadioInfo(info, radio);
-            case MatrixTile matrix -> {
-                int slots = matrix.getActivePatternSlots();
-                if (slots > 0) {
-                    line(info, "matrix", slots, matrix.parallel());
-                }
             }
             case CutterTile cutter when cutter.getProgressPercent() > 0 ->
                 info.progress(cutter.getProgressPercent(), 100);

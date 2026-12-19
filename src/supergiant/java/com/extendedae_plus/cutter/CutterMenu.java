@@ -32,7 +32,7 @@ public final class CutterMenu extends DeviceMenu<CutterTile> {
         for (int slot = 0; slot < upgradeSlots; slot++) {
             addSlotToContainer(new SlotItemHandler(upgrades, slot, upgradeX, upgradeY + 18 * slot));
         }
-        bindInventory(8, 99);
+        bindInventory(8, 100);
     }
 
     @Override

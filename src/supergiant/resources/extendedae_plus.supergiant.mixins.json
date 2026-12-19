@@ -3,9 +3,9 @@
   "minVersion": "0.8",
   "package": "com.extendedae_plus.mixin",
   "mixins": [
-    "OreFilterAccess", "ProviderBatchMixin", "ProviderMenuMixin", "MatrixAssemblerMixin", "UploadPreparationAccess", "MatrixTerminalPacketMixin",
+    "OreFilterAccess", "ProviderBatchMixin", "ProviderMenuMixin", "UploadPreparationAccess",
     "UploadSessionMixin", "UploadMenuMixin", "UploadSlotAccess", "UploadRoutingMixin", "EncodingMixin"
   ],
-  "client": ["UploadOverlayMixin", "MatrixTerminalEntryMixin", "PatternTerminalSearchMixin", "PatternTerminalAccess", "PatternRowAccess"],
+  "client": ["UploadOverlayMixin", "PatternTerminalSearchMixin", "PatternTerminalAccess", "PatternRowAccess"],
   "injectors": { "defaultRequire": 1 }
 }

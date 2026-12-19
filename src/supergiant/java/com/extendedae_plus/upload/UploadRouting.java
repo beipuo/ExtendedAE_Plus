@@ -16,10 +16,6 @@ import java.util.HashSet;
 import java.util.List;
 
 public final class UploadRouting {
-    public interface Matrix {
-        boolean hasUploadCore();
-    }
-
     private UploadRouting() {}
 
     // Native location bindings take priority over a name alias, which in turn outranks unmapped machines.
@@ -47,14 +43,12 @@ public final class UploadRouting {
                 ? new HashSet<>(PatternProviderMappingData.get(world).getReferences(uid)) : java.util.Set.of();
         if (!assembler && (!automatic || mapped.isEmpty() && search.isBlank())) return null;
         var matches = new ArrayList<PatternContainer>();
-        var matrices = new ArrayList<PatternContainer>();
         String name = null;
         boolean ambiguous = false;
         for (var descriptor : directory.getSelectableProviderDescriptors(assembler)) {
             if (descriptor.emptySlots() <= 0) continue;
             var target = directory.resolveSelectableProvider(descriptor.providerKey(), assembler);
             if (target == null || target.isReadOnly() || target.containsPattern(transfer.key())) continue;
-            if (assembler && target instanceof Matrix matrix && matrix.hasUploadCore()) matrices.add(target);
             if (!automatic || ambiguous) continue;
             boolean hit = mapped.isEmpty() ? RecipeAliases.matches(descriptor.providerName(), search)
                     : descriptor.reference() != null && mapped.contains(descriptor.reference());
@@ -66,7 +60,7 @@ public final class UploadRouting {
             name = descriptor.providerName();
             matches.add(target);
         }
-        var eligible = !ambiguous && !matches.isEmpty() ? matches : matrices;
+        var eligible = !ambiguous && !matches.isEmpty() ? matches : java.util.List.<PatternContainer>of();
         eligible.sort(Comparator.comparingInt(directory::getEmptySlots).reversed());
         for (var candidate : eligible) {
             if (UploadSlotAccess.eaep$findSlot(candidate, transfer) != null) return candidate;

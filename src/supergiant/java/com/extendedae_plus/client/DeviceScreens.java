@@ -1,6 +1,7 @@
 package com.extendedae_plus.client;
 
 import com.extendedae_plus.ExtendedAEPlus;
+import ae2.api.upgrades.Upgrades;
 import com.extendedae_plus.cutter.CutterMenu;
 import com.extendedae_plus.menu.DeviceMenu;
 import com.extendedae_plus.menu.MenuNetwork;
@@ -25,7 +26,6 @@ public final class DeviceScreens {
         if (menu instanceof RadioMenu radio) {
             return new RadioScreen(radio);
         }
-        if (menu instanceof com.extendedae_plus.matrix.MatrixMenu matrix) return new MatrixScreen(matrix);
         if (menu instanceof CutterMenu cutter) {
             return new Cutter(cutter);
         }
@@ -42,8 +42,7 @@ public final class DeviceScreens {
         private static final ae2.client.gui.style.Blitter UPGRADES =
                 ae2.client.gui.style.Blitter.texture("guis/extra_panels.png", 128, 128);
 
-        private static final ae2.client.gui.style.Blitter TOOLBAR = ae2.client.gui.style.Blitter.texture(
-                new ResourceLocation("ae2", "textures/guis/sprites/vertical_buttons_bg.png"), 21, 26);
+        private ae2.client.gui.widgets.VerticalButtonBar toolbar;
 
         Cutter(CutterMenu menu) {
             super(menu, 176, 183);
@@ -54,13 +53,19 @@ public final class DeviceScreens {
             automatic = addButton(new ae2.client.gui.widgets.SettingToggleButton<>(
                     ae2.api.config.Settings.AUTO_EXPORT, ae2.api.config.YesNo.NO,
                     (button, backwards) -> MenuNetwork.send(menu, 0, new NBTTagCompound())));
-            automatic.x = guiLeft - 15;
-            automatic.y = guiTop + 3;
             outputSides = addButton(new ae2.client.gui.widgets.ActionButton(ae2.api.config.ActionItems.OUTPUT_SIDES,
                     () -> MenuNetwork.send(menu, 7, new NBTTagCompound())));
-            outputSides.x = guiLeft - 15;
-            outputSides.y = guiTop + 25;
             outputSides.setVisibility(false);
+            toolbar = new ae2.client.gui.widgets.VerticalButtonBar();
+            toolbar.add(automatic);
+            toolbar.add(outputSides);
+            layoutToolbar();
+        }
+
+        private void layoutToolbar() {
+            // AE2S common.json anchors the toolbar at (3, 1). GuiContainer can move after initGui.
+            toolbar.setPosition(new ae2.client.Point(guiLeft + 3, guiTop + 1));
+            toolbar.updateBeforeRender();
 
         }
 
@@ -72,6 +77,10 @@ public final class DeviceScreens {
         @Override
         public void drawScreen(int mouseX, int mouseY, float partialTicks) {
             super.drawScreen(mouseX, mouseY, partialTicks);
+            if (isEmptyUpgradeSlot(mouseX, mouseY)) {
+                var lines = Upgrades.getTooltipLinesForInventory(menu.tile.getUpgrades());
+                if (!lines.isEmpty()) drawHoveringText(lines.stream().map(net.minecraft.util.text.ITextComponent::getFormattedText).toList(), mouseX, mouseY);
+            }
             for (var button : java.util.List.of(automatic, outputSides)) {
                 if (button.visible && button.isMouseOver()) {
                     var tooltip = button.getTooltipMessage().stream()
@@ -108,17 +117,14 @@ public final class DeviceScreens {
             var upgrades = UPGRADES;
             int panelX = guiLeft + 177;
             int panelY = guiTop;
-            upgrades.copy().src(0, 0, 29, 23).dest(panelX, panelY).blit();
+            upgrades.copy().src(0, 0, 29, 23).dest(panelX, panelY + 1).blit();
             for (int i = 1; i < menu.upgradeSlots - 1; i++) {
-                upgrades.copy().src(0, 5, 29, 18).dest(panelX, panelY + 5 + 18 * i).blit();
+                upgrades.copy().src(0, 5, 29, 18).dest(panelX, panelY + 6 + 18 * i).blit();
             }
             upgrades.copy().src(0, 5, 29, 25)
-                    .dest(panelX, panelY + 5 + 18 * (menu.upgradeSlots - 1)).blit();
-            int left = guiLeft - 17;
-            int toolbarHeight = outputSides.visible ? 50 : 28;
-            TOOLBAR.copy().src(0, 0, 21, 2).dest(left, guiTop, 21, 2).blit();
-            TOOLBAR.copy().src(0, 2, 21, 20).dest(left, guiTop + 2, 21, toolbarHeight - 6).blit();
-            TOOLBAR.copy().src(0, 22, 21, 4).dest(left, guiTop + toolbarHeight - 4, 21, 4).blit();
+                    .dest(panelX, panelY + 6 + 18 * (menu.upgradeSlots - 1)).blit();
+            layoutToolbar();
+            toolbar.drawBackgroundLayer(new java.awt.Rectangle(0, 0, width, height), new ae2.client.Point(mouseX, mouseY));
         }
 
         @Override
