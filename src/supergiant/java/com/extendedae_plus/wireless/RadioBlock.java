@@ -2,6 +2,7 @@ package com.extendedae_plus.wireless;
 
 import com.extendedae_plus.Content;
 import com.extendedae_plus.DeviceBlock;
+import com.extendedae_plus.ExtendedAEPlus;
 import net.minecraft.block.properties.PropertyInteger;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
@@ -15,7 +16,11 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.World;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
+@Mod.EventBusSubscriber(modid = ExtendedAEPlus.ID)
 public final class RadioBlock<T extends RadioTile> extends DeviceBlock.NonFull<T> {
     public static final PropertyInteger STATE = PropertyInteger.create("state", 0, 5);
 
@@ -32,6 +37,29 @@ public final class RadioBlock<T extends RadioTile> extends DeviceBlock.NonFull<T
     @Override
     protected IBlockState updateBlockStateFromTileEntity(IBlockState state, T tile) {
         return state.withProperty(STATE, tile.indicator());
+    }
+
+    @SubscribeEvent
+    public static void onLeftClick(PlayerInteractEvent.LeftClickBlock event) {
+        var player = event.getEntityPlayer();
+        if (player.isSpectator() || !player.isSneaking() || !player.getHeldItemMainhand().isEmpty()) return;
+
+        var world = event.getWorld();
+        var pos = event.getPos();
+        if (world.getBlockState(pos).getBlock() != Content.RADIO) return;
+
+        if (world.isRemote || !(world.getTileEntity(pos) instanceof RadioTile tile)
+                || !tile.mayConfigure(player) || event.getFace() == null
+                || !player.canPlayerEdit(pos, event.getFace(), ItemStack.EMPTY)) return;
+
+        if (tile.locked()) {
+            player.sendStatusMessage(new TextComponentTranslation("eaep.radio.locked"), true);
+            return;
+        }
+        if (tile.frequency() > 0) {
+            tile.tune(tile.frequency() - 1, tile.master());
+        }
+        player.sendStatusMessage(new TextComponentTranslation("gui.extendedae_plus.frequency", tile.frequency()), true);
     }
 
     @Override
