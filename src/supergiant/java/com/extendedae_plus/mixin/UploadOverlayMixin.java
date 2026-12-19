@@ -55,7 +55,7 @@ public abstract class UploadOverlayMixin {
 
     @Unique
     private static final ResourceLocation EAEP$UPLOAD_BUTTONS =
-            new ResourceLocation("extendedae_plus", "自动上传和分组按钮.png");
+            new ResourceLocation("extendedae_plus", "upload_group_buttons.png");
 
     @Inject(method = "drawAbsoluteLayer", at = @At("RETURN"))
     private void eaep$draw(Rectangle area, Point mouse, CallbackInfo ci) {
@@ -115,4 +115,5 @@ public abstract class UploadOverlayMixin {
         }
     }
 }
+
 
