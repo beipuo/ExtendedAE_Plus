@@ -1,6 +1,9 @@
 package com.extendedae_plus.wireless;
 
 import ae2.api.networking.GridFlags;
+import ae2.api.networking.GridHelper;
+import ae2.api.networking.IGridNode;
+import ae2.api.networking.IManagedGridNode;
 import ae2.api.util.AECableType;
 import ae2.tile.grid.AENetworkedTile;
 import ae2.util.SettingsFrom;
@@ -13,18 +16,31 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
 
 import java.util.UUID;
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.Map;
 
 public class RadioTile extends AENetworkedTile {
     private UUID owner;
+    private UUID radioId = UUID.randomUUID();
     private long frequency = 1;
     private boolean master;
     private boolean locked;
     private String label = "";
     private int indicator = 5;
     private boolean linked;
+    private final Map<EnumFacing, IManagedGridNode> faceNodes = new EnumMap<>(EnumFacing.class);
 
     public RadioTile() {
-        getMainNode().setFlags(GridFlags.DENSE_CAPACITY).setIdlePowerUsage(PlusConfig.wirelessTransceiverIdlePower);
+        getMainNode().setFlags(GridFlags.CANNOT_CARRY).setIdlePowerUsage(0);
+        for (EnumFacing side : EnumFacing.values()) {
+            faceNodes.put(side, GridHelper.createManagedNode(this, (host, node) -> {})
+                    .setFlags(GridFlags.DENSE_CAPACITY)
+                    .setIdlePowerUsage(0)
+                    .setInWorldNode(true)
+                    .setTagName("face_" + side.getName())
+                    .setExposedOnSides(EnumSet.of(side)));
+        }
     }
 
     public boolean isLabeled() {
@@ -34,6 +50,30 @@ public class RadioTile extends AENetworkedTile {
     @Override
     public ItemStack getItemFromTile() {
         return new ItemStack(isLabeled() ? Content.LABELED_RADIO : Content.RADIO);
+    }
+
+    @Override
+    public IGridNode getGridNode(EnumFacing side) {
+        IManagedGridNode node = side == null ? getMainNode() : faceNodes.get(side);
+        return node == null ? null : node.getNode();
+    }
+
+    @Override
+    public void onReady() {
+        super.onReady();
+        for (IManagedGridNode node : faceNodes.values()) node.create(getWorld(), getPos());
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        for (IManagedGridNode node : faceNodes.values()) node.destroy();
+        super.onChunkUnloaded();
+    }
+
+    @Override
+    public void setRemoved() {
+        for (IManagedGridNode node : faceNodes.values()) node.destroy();
+        super.setRemoved();
     }
 
     @Override
@@ -47,6 +87,8 @@ public class RadioTile extends AENetworkedTile {
         owner = player.getUniqueID();
         saveChanges();
     }
+
+    UUID id() { return radioId; }
 
     String group() {
         return NetworkOwners.group(owner);
@@ -125,6 +167,12 @@ public class RadioTile extends AENetworkedTile {
     @Override
     public void saveAdditional(NBTTagCompound tag) {
         super.saveAdditional(tag);
+        tag.setUniqueId("radio_id", radioId);
+        for (Map.Entry<EnumFacing, IManagedGridNode> entry : faceNodes.entrySet()) {
+            NBTTagCompound face = new NBTTagCompound();
+            entry.getValue().saveToNBT(face);
+            tag.setTag("face_" + entry.getKey().getName(), face);
+        }
         if (owner != null) {
             tag.setUniqueId("owner", owner);
         }
@@ -142,6 +190,11 @@ public class RadioTile extends AENetworkedTile {
     public void loadTag(NBTTagCompound tag) {
         super.loadTag(tag);
         owner = tag.hasUniqueId("owner") ? tag.getUniqueId("owner") : null;
+        for (Map.Entry<EnumFacing, IManagedGridNode> entry : faceNodes.entrySet()) {
+            if (tag.hasKey("face_" + entry.getKey().getName(), 10))
+                entry.getValue().loadFromNBT(tag.getCompoundTag("face_" + entry.getKey().getName()));
+        }
+        radioId = tag.hasUniqueId("radio_id") ? tag.getUniqueId("radio_id") : UUID.randomUUID();
         locked = tag.getBoolean("locked");
         master = tag.getBoolean("master");
         frequency = Math.max(0, tag.getLong("frequency"));

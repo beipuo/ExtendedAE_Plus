@@ -7,18 +7,9 @@ import ae2.api.networking.IGridNode;
 import ae2.api.networking.IGridService;
 import ae2.api.networking.IGridServiceProvider;
 import ae2.api.networking.IManagedGridNode;
-import ae2.api.upgrades.IUpgradeableObject;
-import ae2.helpers.InterfaceLogicHost;
-import ae2.helpers.patternprovider.PatternProviderLogicHost;
-import ae2.parts.AEBasePart;
-import ae2.parts.automation.IOBusPart;
-import ae2.parts.storagebus.StorageBusPart;
-import com.extendedae_plus.Content;
 import com.extendedae_plus.ExtendedAEPlus;
 import com.extendedae_plus.PlusConfig;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -31,6 +22,8 @@ import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
+import net.minecraft.world.World;
 
 /**
  * Grid callbacks only update membership. Physical links are reconciled after the
@@ -47,9 +40,7 @@ public final class WirelessService implements IGridService, IGridServiceProvider
 
     @Override
     public void addNode(IGridNode node, NBTTagCompound data) {
-        Object host = node.getOwner();
-        if (host instanceof RadioTile || host instanceof PatternProviderLogicHost || host instanceof InterfaceLogicHost
-                || host instanceof StorageBusPart || host instanceof IOBusPart) {
+        if (node.getOwner() instanceof RadioTile) {
             ENDPOINTS.put(node, this);
             requestRefresh();
         }
@@ -73,6 +64,14 @@ public final class WirelessService implements IGridService, IGridServiceProvider
 
     static void requestRefresh() {
         countdown = 0;
+    }
+
+    static RadioTile findRadio(World world, UUID id) {
+        for (var node : ENDPOINTS.keySet()) {
+            if (node.getOwner() instanceof RadioTile radio && radio.id().equals(id)
+                    && radio.getWorld() == world && radio.getGridNode() != null) return radio;
+        }
+        return null;
     }
 
     static int online(long channel) {
@@ -186,14 +185,6 @@ public final class WirelessService implements IGridService, IGridServiceProvider
         if (host instanceof RadioTile radio) {
             return radio.frequency() == 0 ? null : new Channel(radio.namespace(), radio.frequency());
         }
-        if (host instanceof IUpgradeableObject device) {
-            for (var card : device.getUpgrades()) {
-                if (card.getItem() == Content.CHANNEL_CARD && ChannelCard.frequency(card) > 0) {
-                    var owner = ChannelCard.owner(card, node.getOwningPlayerProfileId());
-                    return new Channel(Labels.namespace(node.getLevel(), NetworkOwners.group(owner)), ChannelCard.frequency(card));
-                }
-            }
-        }
         return null;
     }
 
@@ -201,12 +192,9 @@ public final class WirelessService implements IGridService, IGridServiceProvider
         if (PlusConfig.wirelessCrossDimEnable) {
             return true;
         }
-        Object host = node.getOwner();
-        BlockPos source = host instanceof AEBasePart part ? part.getTileEntity().getPos()
-                : host instanceof TileEntity tile ? tile.getPos() : null;
         double range = PlusConfig.wirelessMaxRange;
-        return source != null && node.getLevel() == master.getLevel()
-                && source.distanceSq(((RadioTile) master.getOwner()).getPos()) <= range * range;
+        return node.getLevel() == master.getLevel()
+                && ((RadioTile) node.getOwner()).getPos().distanceSq(((RadioTile) master.getOwner()).getPos()) <= range * range;
     }
 
     private record Channel(String namespace, long number) {}

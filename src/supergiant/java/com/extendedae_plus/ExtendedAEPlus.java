@@ -14,7 +14,6 @@ import com.extendedae_plus.menu.DeviceGuiHandler;
 import com.extendedae_plus.menu.MenuNetwork;
 import com.extendedae_plus.cutter.CuttingRecipes;
 import ae2.api.networking.GridServices;
-import com.extendedae_plus.wireless.ChannelCard;
 import com.extendedae_plus.wireless.WirelessService;
 import net.minecraftforge.fml.common.event.FMLServerStoppedEvent;
 
@@ -34,7 +33,6 @@ public final class ExtendedAEPlus {
         Upgrades.add(AEItems.PARALLEL_CARD.item(), Item.getItemFromBlock(Content.CUTTER), 3);
         CuttingRecipes.register();
         RecipeAliases.load();
-        ChannelCard.registerTargets();
         StorageCells.addCellHandler((InfinityCell) Content.INFINITY_CELL);
         Upgrades.add(AEItems.FUZZY_CARD.item(), Content.INFINITY_CELL, 1);
         Upgrades.add(AEItems.INVERTER_CARD.item(), Content.INFINITY_CELL, 1);

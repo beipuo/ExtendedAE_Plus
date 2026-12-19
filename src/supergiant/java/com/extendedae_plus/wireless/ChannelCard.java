@@ -1,9 +1,5 @@
 package com.extendedae_plus.wireless;
 
-import ae2.api.upgrades.Upgrades;
-import ae2.core.definitions.AEBlocks;
-import ae2.core.definitions.AEParts;
-import ae2.items.materials.UpgradeCardItem;
 import com.extendedae_plus.Content;
 import net.minecraft.client.util.ITooltipFlag;
 import net.minecraft.entity.player.EntityPlayer;
@@ -11,6 +7,7 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.EnumActionResult;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentTranslation;
@@ -19,78 +16,89 @@ import net.minecraft.world.World;
 import java.util.List;
 import java.util.UUID;
 
-public final class ChannelCard extends UpgradeCardItem {
-    private static final String DATA = "extendedae_plus";
+public final class ChannelCard extends Item {
+    private static final String KEY = "eaepBinding";
 
-    public static void registerTargets() {
-        for (Item machine : List.of(AEBlocks.INTERFACE.item(), AEBlocks.PATTERN_PROVIDER.item(),
-                AEParts.INTERFACE.item(), AEParts.PATTERN_PROVIDER.item(), AEParts.IMPORT_BUS.item(),
-                AEParts.EXPORT_BUS.item(), AEParts.STORAGE_BUS.item())) {
-            Upgrades.add(Content.CHANNEL_CARD, machine, 1);
+    public ChannelCard() {
+        setMaxStackSize(1);
+    }
+
+    @Override
+    public EnumActionResult onItemUseFirst(EntityPlayer player, World world, BlockPos pos, EnumFacing side,
+                                          float x, float y, float z, EnumHand hand) {
+        if (!player.isSneaking() || (world.getBlockState(pos).getBlock() != Content.RADIO && world.getBlockState(pos).getBlock() != Content.LABELED_RADIO)) {
+            return EnumActionResult.PASS;
         }
-    }
-
-    static long frequency(ItemStack stack) {
-        var data = stack.getSubCompound(DATA);
-        return data == null ? 0 : Math.max(0, data.getLong("channel"));
-    }
-
-    static UUID owner(ItemStack stack, UUID fallback) {
-        var data = stack.getSubCompound(DATA);
-        return data != null && data.hasUniqueId("owner") ? data.getUniqueId("owner") : fallback;
-    }
-
-    static void set(ItemStack stack, long number, EntityPlayer player) {
-        var data = stack.getOrCreateSubCompound(DATA);
-        data.setLong("channel", number);
-        data.setUniqueId("owner", player.getUniqueID());
-        data.setString("name", player.getName());
+        if (world.isRemote) return EnumActionResult.PASS;
+        ItemStack stack = player.getHeldItem(hand);
+        if (!(world.getTileEntity(pos) instanceof RadioTile radio) || player.isSpectator()
+                || !radio.mayConfigure(player) || !player.canPlayerEdit(pos, side, stack)) {
+            message(player, "denied");
+            return EnumActionResult.FAIL;
+        }
+        var data = stack.getOrCreateSubCompound(KEY);
+        data.setUniqueId("radio", radio.id());
+        data.setInteger("dimension", world.provider.getDimension());
+        data.setLong("pos", pos.toLong());
+        data.setBoolean("enabled", true);
+        player.inventory.markDirty();
+        message(player, "bound");
+        return EnumActionResult.SUCCESS;
     }
 
     @Override
     public ActionResult<ItemStack> onItemRightClick(World world, EntityPlayer player, EnumHand hand) {
         ItemStack stack = player.getHeldItem(hand);
+        var data = stack.getSubCompound(KEY);
+        if (!player.isSneaking() || data == null) return new ActionResult<>(EnumActionResult.PASS, stack);
         if (!world.isRemote) {
-            long old = frequency(stack);
-            long next = player.isSneaking() ? Math.max(0, old - 1) : old == Long.MAX_VALUE ? old : old + 1;
-            stack.getOrCreateSubCompound(DATA).setLong("channel", next);
-            player.sendStatusMessage(new TextComponentTranslation("gui.extendedae_plus.frequency", next), true);
+            boolean enabled = !data.getBoolean("enabled");
+            data.setBoolean("enabled", enabled);
+            player.inventory.markDirty();
+            message(player, enabled ? "on" : "off");
         }
         return new ActionResult<>(EnumActionResult.SUCCESS, stack);
     }
 
     @Override
-    public boolean onBlockStartBreak(ItemStack stack, BlockPos pos, EntityPlayer player) {
-        if (!player.isSneaking()) {
-            return false;
+    public void addInformation(ItemStack stack, World world, List<String> lines, ITooltipFlag flag) {
+        var data = stack.getSubCompound(KEY);
+        if (data != null && data.hasUniqueId("radio")) {
+            var pos = BlockPos.fromLong(data.getLong("pos"));
+            lines.add(new TextComponentTranslation("eaep.card.target", data.getInteger("dimension"),
+                    pos.getX(), pos.getY(), pos.getZ()).getFormattedText());
+            lines.add(new TextComponentTranslation(data.getBoolean("enabled") ? "eaep.card.on" : "eaep.card.off")
+                    .getFormattedText());
+            lines.add(new TextComponentTranslation("eaep.card.toggle").getFormattedText());
         }
-        if (!player.world.isRemote) {
-            toggleOwner(player, stack);
-        }
-        return true;
+        lines.add(new TextComponentTranslation("eaep.card.bind").getFormattedText());
     }
 
-    public static void toggleOwner(EntityPlayer player, ItemStack stack) {
-        var tag = stack.getOrCreateSubCompound(DATA);
-        if (tag.hasUniqueId("owner")) {
-            tag.removeTag("ownerMost");
-            tag.removeTag("ownerLeast");
-            tag.removeTag("name");
-        } else {
-            set(stack, frequency(stack), player);
-        }
-        player.sendStatusMessage(new TextComponentTranslation("gui.extendedae_plus.owner", tag.getString("name")), true);
-        player.inventory.markDirty();
+    static void message(EntityPlayer player, String key) {
+        player.sendStatusMessage(new TextComponentTranslation("eaep.card." + key), true);
     }
 
-    @Override
-    protected void addCheckedInformation(ItemStack stack, World world, List<String> lines, ITooltipFlag flags) {
-        super.addCheckedInformation(stack, world, lines, flags);
-        lines.add(new TextComponentTranslation("gui.extendedae_plus.frequency", frequency(stack)).getFormattedText());
-        var data = stack.getSubCompound(DATA);
-        if (data != null && data.hasUniqueId("owner")) {
-            lines.add(new TextComponentTranslation("gui.extendedae_plus.owner", data.getString("name")).getFormattedText());
+    private static UUID target(ItemStack stack) {
+        if (stack.getItem() != Content.CHANNEL_CARD) return null;
+        var data = stack.getSubCompound(KEY);
+        return data != null && data.getBoolean("enabled") && data.hasUniqueId("radio")
+                ? data.getUniqueId("radio") : null;
+    }
+
+    static UUID select(EntityPlayer player) {
+        UUID chosen = target(player.getHeldItemMainhand());
+        if (chosen != null) return chosen;
+        chosen = target(player.getHeldItemOffhand());
+        if (chosen != null) return chosen;
+        for (ItemStack stack : player.inventory.mainInventory) {
+            UUID id = target(stack);
+            if (id == null) continue;
+            if (chosen != null && !chosen.equals(id)) {
+                message(player, "conflict");
+                return null;
+            }
+            chosen = id;
         }
-        lines.add(new TextComponentTranslation("gui.extendedae_plus.card_help").getFormattedText());
+        return chosen;
     }
 }

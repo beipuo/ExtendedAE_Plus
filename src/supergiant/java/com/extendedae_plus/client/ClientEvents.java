@@ -10,8 +10,6 @@ import ae2.integration.abstraction.ItemListMod;
 import ae2.integration.modules.hei.GenericIngredientHelper;
 import com.extendedae_plus.Content;
 import com.extendedae_plus.ExtendedAEPlus;
-import com.extendedae_plus.menu.MenuNetwork;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import net.minecraft.client.settings.KeyBinding;
@@ -34,13 +32,6 @@ public final class ClientEvents {
             KeyConflictContext.GUI, Keyboard.KEY_F, "key.categories.extendedae_plus");
 
     private ClientEvents() {}
-
-    @SubscribeEvent
-    public static void bindChannelCard(PlayerInteractEvent.LeftClickEmpty event) {
-        if (event.getEntityPlayer().isSneaking() && event.getItemStack().getItem() == Content.CHANNEL_CARD) {
-            MenuNetwork.CHANNEL.sendToServer(new MenuNetwork.BindCard());
-        }
-    }
 
     @SubscribeEvent
     public static void registerModels(ModelRegistryEvent event) {

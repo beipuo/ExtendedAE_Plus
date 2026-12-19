@@ -2,10 +2,8 @@ package com.extendedae_plus.menu;
 
 import ae2.container.implementations.ContainerPatternProvider;
 import com.extendedae_plus.ExtendedAEPlus;
-import com.extendedae_plus.Content;
 import com.extendedae_plus.provider.BatchSettings;
 import com.extendedae_plus.upload.UploadPreferences;
-import com.extendedae_plus.wireless.ChannelCard;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -27,7 +25,6 @@ public final class MenuNetwork {
     public static void register() {
         CHANNEL.registerMessage(MenuNetwork::handleAction, Action.class, 0, Side.SERVER);
         CHANNEL.registerMessage(MenuNetwork::handleSync, Sync.class, 1, Side.CLIENT);
-        CHANNEL.registerMessage(MenuNetwork::bindCard, BindCard.class, 2, Side.SERVER);
     }
 
     public static void send(Container menu, int action, NBTTagCompound data) {
@@ -70,22 +67,6 @@ public final class MenuNetwork {
             }
         });
         return null;
-    }
-
-    private static IMessage bindCard(BindCard message, MessageContext context) {
-        EntityPlayerMP player = context.getServerHandler().player;
-        player.getServerWorld().addScheduledTask(() -> {
-            var stack = player.getHeldItemMainhand();
-            if (!player.isSpectator() && player.isSneaking() && stack.getItem() == Content.CHANNEL_CARD) {
-                ChannelCard.toggleOwner(player, stack);
-            }
-        });
-        return null;
-    }
-
-    public static final class BindCard implements IMessage {
-        @Override public void fromBytes(ByteBuf buf) {}
-        @Override public void toBytes(ByteBuf buf) {}
     }
 
     private static IMessage handleSync(Sync message, MessageContext context) {
