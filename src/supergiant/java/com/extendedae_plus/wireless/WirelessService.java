@@ -22,8 +22,6 @@ import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
-import net.minecraft.world.World;
 
 /**
  * Grid callbacks only update membership. Physical links are reconciled after the
@@ -40,6 +38,7 @@ public final class WirelessService implements IGridService, IGridServiceProvider
 
     @Override
     public void addNode(IGridNode node, NBTTagCompound data) {
+        AutoLinks.restore(node, data);
         if (node.getOwner() instanceof RadioTile) {
             ENDPOINTS.put(node, this);
             requestRefresh();
@@ -47,13 +46,20 @@ public final class WirelessService implements IGridService, IGridServiceProvider
     }
 
     @Override
+    public void saveNodeData(IGridNode node, NBTTagCompound data) {
+        AutoLinks.save(node, data);
+    }
+
+    @Override
     public void removeNode(IGridNode node) {
+        AutoLinks.removed(node);
         if (ENDPOINTS.remove(node, this)) {
             requestRefresh();
         }
     }
 
     public static void clear() {
+        AutoLinks.clear();
         ENDPOINTS.clear();
         LINKS.clear();
         HUBS.clear();
@@ -66,14 +72,6 @@ public final class WirelessService implements IGridService, IGridServiceProvider
         countdown = 0;
     }
 
-    static RadioTile findRadio(World world, UUID id) {
-        for (var node : ENDPOINTS.keySet()) {
-            if (node.getOwner() instanceof RadioTile radio && radio.id().equals(id)
-                    && radio.getWorld() == world && radio.getGridNode() != null) return radio;
-        }
-        return null;
-    }
-
     static int online(long channel) {
         return ONLINE.getOrDefault(channel, 0);
     }
@@ -84,11 +82,9 @@ public final class WirelessService implements IGridService, IGridServiceProvider
             return;
         }
         countdown = 10;
-        if (ENDPOINTS.isEmpty() && LINKS.isEmpty() && HUBS.isEmpty()) {
-            return;
-        }
 
         var nodes = new ArrayList<>(ENDPOINTS.keySet());
+        for (var node : nodes) ((RadioTile) node.getOwner()).refreshUplink();
         var requests = new IdentityHashMap<IGridNode, IGridNode>();
         var channels = new IdentityHashMap<IGridNode, Channel>();
         var activeMasters = new HashMap<Channel, IGridNode>();
@@ -165,10 +161,11 @@ public final class WirelessService implements IGridService, IGridServiceProvider
                 LINKS.put(node, GridHelper.createConnection(node, target));
             }
         });
+        AutoLinks.refresh(nodes);
         for (var node : nodes) {
             if (node.getOwner() instanceof RadioTile radio) {
                 boolean primary = radio.master() && MASTERS.get(channel(node)) == node;
-                radio.setLinkState(primary || LINKS.containsKey(node));
+                radio.setLinkState(primary || LINKS.containsKey(node) || radio.usage().devices() > 0);
             }
         }
     }
