@@ -57,6 +57,35 @@ public abstract class UploadSessionMixin implements UploadPreferences.Directory 
         if (action != UploadPreferences.AUTO) refreshDirectory(true, false);
     }
 
+    @Unique private ae2.container.me.patternencode.PatternProviderUploadService.ProcessingPatternUploadPreparation eaep$boundUpload;
+
+    @Inject(method = "bindAndUploadProcessingPatternToProvider", at = @At("HEAD"))
+    private void eaep$startBoundUpload(CallbackInfo info) {
+        eaep$boundUpload = null;
+    }
+
+    @Redirect(method = "bindAndUploadProcessingPatternToProvider",
+            at = @At(value = "INVOKE", target = "Lae2/container/me/patternencode/PatternProviderUploadService$ProcessingPatternUploadPreparation;commit()Z"))
+    private boolean eaep$captureBoundUpload(ae2.container.me.patternencode.PatternProviderUploadService.ProcessingPatternUploadPreparation upload) {
+        if (!upload.commit()) return false;
+        eaep$boundUpload = upload;
+        return true;
+    }
+
+    @Inject(method = "bindAndUploadProcessingPatternToProvider",
+            at = @At(value = "INVOKE", shift = At.Shift.AFTER,
+                    target = "Lae2/container/me/patternencode/ProviderSelectionSession$Host;boundUploadComplete()V"))
+    private void eaep$rememberBoundUpload(CallbackInfo info) {
+        if (eaep$boundUpload != null) {
+            com.extendedae_plus.upload.UploadUndo.remember(host.getPlayer(), eaep$boundUpload);
+        }
+    }
+
+    @Inject(method = "bindAndUploadProcessingPatternToProvider", at = @At("RETURN"))
+    private void eaep$clearBoundUpload(CallbackInfo info) {
+        eaep$boundUpload = null;
+    }
+
     @Redirect(method = "collectDirectoryEntries", at = @At(value = "INVOKE",
             target = "Lae2/container/me/patternencode/ProviderSelectionSession$Host;selectableProviders(Lae2/me/service/ActivePatternProviderDirectory;Z)Ljava/util/List;"))
     private List<ProviderDescriptor> eaep$collect(Host host, ActivePatternProviderDirectory directory, boolean assemblers) {

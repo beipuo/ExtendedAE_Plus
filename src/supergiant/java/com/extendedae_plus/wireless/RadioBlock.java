@@ -42,6 +42,14 @@ public final class RadioBlock<T extends RadioTile> extends DeviceBlock<T> {
             return false;
         }
         ItemStack held = player.getHeldItem(hand);
+        if (!tile.isLabeled() && player.isSneaking() && held.getItem() == Items.REDSTONE) {
+            if (!world.isRemote && tile.mayConfigure(player) && player.canPlayerEdit(pos, side, held)) {
+                tile.lock(!tile.locked());
+                player.sendStatusMessage(new TextComponentTranslation(tile.locked()
+                        ? "eaep.radio.locked" : "eaep.radio.unlocked"), true);
+            }
+            return true;
+        }
         if (!tile.isLabeled() && (held.getItem() == Content.CHANNEL_CARD || player.isSneaking())) {
             if (!world.isRemote && tile.mayConfigure(player) && player.canPlayerEdit(pos, side, held)) {
                 if (held.getItem() == Content.CHANNEL_CARD) {
@@ -63,6 +71,12 @@ public final class RadioBlock<T extends RadioTile> extends DeviceBlock<T> {
             }
             return true;
         }
-        return super.onBlockActivated(world, pos, state, player, hand, side, x, y, z);
+        if (tile.isLabeled()) return super.onBlockActivated(world, pos, state, player, hand, side, x, y, z);
+        if (!world.isRemote && tile.mayConfigure(player) && player.canPlayerEdit(pos, side, held) && !tile.locked()) {
+            tile.tune(tile.frequency(), !tile.master());
+            player.sendStatusMessage(new TextComponentTranslation(tile.master()
+                    ? "gui.extendedae_plus.master" : "gui.extendedae_plus.slave"), true);
+        }
+        return true;
     }
 }

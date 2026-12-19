@@ -66,6 +66,7 @@ processResources {
         include 'models/block/assembler_matrix_*.json', 'textures/block/assembler_matrix_*.png'
         include 'models/block/super_assembler_matrix_frame_*_*.json', 'models/block/super_assembler_matrix_wall.json'
         include 'textures/block/matrix_frame_connections/**', 'textures/block/super_circuit_cutter*.png'
+        include 'models/block/super_crystal_assembler_*.json', 'textures/block/super_crystal_assembler*.png*'
         include 'textures/block/drive/cells/infinity_biginteger_cell.png'
         include 'models/block/drive/cells/infinity_biginteger_cell.json'
         include 'textures/item/core/infinity_core.png'

@@ -49,7 +49,7 @@ public record MatrixStructure(BlockPos min, BlockPos max, int parallel, int patt
         seen.add(start.toImmutable());
         while (!pending.isEmpty()) {
             BlockPos pos = pending.removeFirst();
-            if (!world.isBlockLoaded(pos)) return null;
+            if (!world.isBlockLoaded(pos)) continue;
             if (partAt(world, pos) == null) continue;
             parts.add(pos);
             if (parts.size() > MAX_PARTS) return null;

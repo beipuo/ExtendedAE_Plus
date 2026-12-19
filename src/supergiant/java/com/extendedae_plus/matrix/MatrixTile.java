@@ -17,6 +17,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
+import com.extendedae_plus.ExtendedAEPlus;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraft.util.text.TextComponentTranslation;
 
@@ -36,10 +37,15 @@ public final class MatrixTile extends TileMolecularAssembler implements ServerTi
 
     @Override
     public Set<EnumFacing> getGridConnectableSides(BlockOrientation orientation) {
+        return surfaceSides(pos);
+    }
+
+    EnumSet<EnumFacing> surfaceSides(BlockPos member) {
         var sides = EnumSet.noneOf(EnumFacing.class);
-        if (structure == null) return sides;
+        if (structure == null || !MatrixStructure.inside(member, structure.min(), structure.max())
+                || MatrixStructure.partAt(world, member) == null) return sides;
         for (EnumFacing face : EnumFacing.VALUES) {
-            BlockPos adjacent = pos.offset(face);
+            BlockPos adjacent = member.offset(face);
             if (!MatrixStructure.inside(adjacent, structure.min(), structure.max())) sides.add(face);
         }
         return sides;
@@ -58,6 +64,7 @@ public final class MatrixTile extends TileMolecularAssembler implements ServerTi
         if (found != null) ((MatrixInventoryAccess) (Object) this).eaep$ensurePatternCapacity(found.patternSlots());
         onGridConnectableSidesChanged();
         onChangeInventory(getPatternInventory(), 0);
+        if (found != null) MatrixBlock.enableExistingPorts(this, found);
     }
 
     @Override
@@ -142,15 +149,21 @@ public final class MatrixTile extends TileMolecularAssembler implements ServerTi
 
     @Override
     public void openTerminalPatternContainerGui(EntityPlayer player) {
-        showStatus(player);
+        refreshStructure();
+        if (structure != null && player.canPlayerEdit(pos, EnumFacing.UP, ItemStack.EMPTY)) {
+            player.openGui(ExtendedAEPlus.instance, 0, world, pos.getX(), pos.getY(), pos.getZ());
+        }
     }
 
-    void showStatus(EntityPlayer player) {
-        refreshStructure();
-        var message = structure == null ? new TextComponentTranslation("eaep.matrix.incomplete")
-                : new TextComponentTranslation("eaep.matrix.status", pos.getX(), pos.getY(), pos.getZ(),
-                    structure.patternSlots(), structure.parallel(), structure.ticksPerCraft());
-        player.sendStatusMessage(message, true);
+    boolean canUseMenu(EntityPlayer player) {
+        if (structure == null || !current() || isInvalid() || player.world != world
+                || world.getTileEntity(pos) != this || !player.canPlayerEdit(pos, EnumFacing.UP, ItemStack.EMPTY)) {
+            return false;
+        }
+        double x = Math.clamp(player.posX, (double) structure.min().getX(), structure.max().getX() + 1.0);
+        double y = Math.clamp(player.posY, (double) structure.min().getY(), structure.max().getY() + 1.0);
+        double z = Math.clamp(player.posZ, (double) structure.min().getZ(), structure.max().getZ() + 1.0);
+        return player.getDistanceSq(x, y, z) <= 64;
     }
 
     @Override

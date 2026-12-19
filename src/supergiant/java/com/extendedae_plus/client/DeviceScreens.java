@@ -26,6 +26,7 @@ public final class DeviceScreens {
         if (menu instanceof RadioMenu radio) {
             return new RadioScreen(radio);
         }
+        if (menu instanceof com.extendedae_plus.matrix.MatrixMenu matrix) return new MatrixScreen(matrix);
         if (menu instanceof CutterMenu cutter) {
             return new Cutter(cutter);
         }
@@ -37,7 +38,9 @@ public final class DeviceScreens {
 
     private static final class Cutter extends DeviceScreen<CutterMenu> {
         private static final ResourceLocation BACKGROUND = ExtendedAEPlus.id("textures/guis/circuit_cutter.png");
-        private GuiButton automatic;
+        private ae2.client.gui.widgets.SettingToggleButton<ae2.api.config.YesNo> automatic;
+        private ae2.client.gui.widgets.ActionButton outputSides;
+        private boolean editingSides;
         private final GuiButton[] sides = new GuiButton[6];
 
         Cutter(CutterMenu menu) {
@@ -46,19 +49,54 @@ public final class DeviceScreens {
 
         @Override
         protected void createControls() {
-            automatic = button(0, 8, 63, 65, "");
+            automatic = addButton(new ae2.client.gui.widgets.SettingToggleButton<>(
+                    ae2.api.config.Settings.AUTO_EXPORT, ae2.api.config.YesNo.NO,
+                    (button, backwards) -> MenuNetwork.send(menu, 0, new NBTTagCompound())));
+            automatic.x = guiLeft - 18;
+            automatic.y = guiTop + 8;
+            outputSides = addButton(new ae2.client.gui.widgets.ActionButton(ae2.api.config.ActionItems.OUTPUT_SIDES,
+                    () -> {
+                        editingSides = !editingSides;
+                        refresh(menu.state());
+                    }));
+            outputSides.x = guiLeft - 18;
+            outputSides.y = guiTop + 28;
+            outputSides.setVisibility(false);
             for (EnumFacing side : EnumFacing.VALUES) {
                 int i = side.getIndex();
-                sides[i] = button(i + 1, 75 + i * 16, 63, 16, "");
+                sides[i] = button(i + 1, 40 + i * 16, 63, 16, "");
+                sides[i].visible = false;
+            }
+        }
+
+        @Override
+        protected void actionPerformed(GuiButton button) {
+            if (button != automatic && button != outputSides) super.actionPerformed(button);
+        }
+
+        @Override
+        public void drawScreen(int mouseX, int mouseY, float partialTicks) {
+            super.drawScreen(mouseX, mouseY, partialTicks);
+            for (var button : java.util.List.of(automatic, outputSides)) {
+                if (button.visible && button.isMouseOver()) {
+                    var tooltip = button.getTooltipMessage().stream()
+                            .map(net.minecraft.util.text.ITextComponent::getFormattedText).toList();
+                    drawHoveringText(tooltip, mouseX, mouseY);
+                    break;
+                }
             }
         }
 
         @Override
         protected void refresh(NBTTagCompound data) {
-            automatic.displayString = tr("auto", toggle(data.getBoolean("auto")));
+            boolean exporting = data.getBoolean("auto");
+            automatic.set(exporting ? ae2.api.config.YesNo.YES : ae2.api.config.YesNo.NO);
+            outputSides.setVisibility(exporting);
+            if (!exporting) editingSides = false;
             for (EnumFacing side : EnumFacing.VALUES) {
                 int i = side.getIndex();
                 boolean enabled = (data.getInteger("sides") & 1 << i) != 0;
+                sides[i].visible = editingSides;
                 sides[i].displayString = (enabled ? "§a" : "§7") + tr("side." + side.getName());
             }
         }

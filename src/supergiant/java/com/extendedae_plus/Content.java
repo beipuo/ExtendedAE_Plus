@@ -53,6 +53,7 @@ public final class Content {
     };
 
     public static final Block CUTTER = block("circuit_cutter", new CutterBlock(CutterTile.class));
+    public static final Block SUPER_CRYSTAL_ASSEMBLER = block("crystal_assembler_plus", new com.extendedae_plus.crystal.SuperCrystalBlock());
     public static final Block SUPER_CUTTER = block("circuit_cutter_plus", new CutterBlock(SuperCutterTile.class));
     public static final Block TAG_INTERFACE = block("tag_inventory_me_interface", new DeviceBlock<>(TagInterfaceTile.class));
     public static final Block RADIO = block("wireless_transceiver", new RadioBlock<>(RadioTile.class));
@@ -107,12 +108,14 @@ public final class Content {
         BLOCKS.forEach(event.getRegistry()::register);
         registerTile(CUTTER, CutterTile.class);
         registerTile(SUPER_CUTTER, SuperCutterTile.class);
+        registerTile(SUPER_CRYSTAL_ASSEMBLER, com.extendedae_plus.crystal.SuperCrystalAssembler.class);
         registerTile(TAG_INTERFACE, TagInterfaceTile.class);
         registerTile(RADIO, RadioTile.class);
         registerTile(LABELED_RADIO, LabeledRadioTile.class);
         registerTile(MIRROR, MirrorTile.class);
         registerTile(CONTROLLER, ControllerTile.class);
         registerTile(MATRIX_PARTS.get(MatrixStructure.Part.WALL), MatrixTile.class);
+        GameRegistry.registerTileEntity(com.extendedae_plus.matrix.MatrixPort.class, ExtendedAEPlus.id("matrix_port"));
     }
 
     private static void registerTile(Block block, Class<? extends TileEntity> tile) {

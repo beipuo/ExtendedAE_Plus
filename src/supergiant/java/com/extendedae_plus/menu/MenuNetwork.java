@@ -53,6 +53,8 @@ public final class MenuNetwork {
             if (open instanceof DeviceMenu<?> menu) {
                 menu.apply(message.action, message.data);
                 menu.detectAndSendChanges();
+            } else if (message.action == 4 && open instanceof com.extendedae_plus.upload.UploadUndo undo) {
+                undo.eaep$undoUpload();
             } else if (open instanceof UploadPreferences.Menu menu) {
                 menu.eaep$change(message.action, message.data);
                 open.detectAndSendChanges();

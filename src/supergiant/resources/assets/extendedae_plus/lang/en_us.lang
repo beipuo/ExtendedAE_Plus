@@ -103,3 +103,11 @@ item.extendedae_plus.mirror_pattern_binding_tool.name=Mirror Pattern Binding Too
 item.extendedae_plus.oblivion_singularity.name=Oblivion Singularity
 item.extendedae_plus.infinity_core.name=Devouring Storage Core
 item.extendedae_plus.infinity_biginteger_cell.name=Infinite Storage Cell
+
+tile.extendedae_plus.crystal_assembler_plus.name=Super Crystal Assembler
+eaep.pattern.fold_on=Empty rows folded (F8)
+eaep.pattern.fold_off=Empty rows shown (F8)
+eaep.upload.undo_unavailable=The last upload can no longer be undone
+eaep.upload.undone=Last upload undone
+eaep.radio.locked=Transceiver locked
+eaep.radio.unlocked=Transceiver unlocked

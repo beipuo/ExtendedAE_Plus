@@ -41,6 +41,7 @@ public final class RecipeAliases {
         String key = uid.trim().toLowerCase(Locale.ROOT);
         String value = aliases.get(key);
         if (value != null) return value;
+        if (key.indexOf(':') >= 0 || key.indexOf('.') >= 0) return "";
         String path = key.substring(key.lastIndexOf(':') + 1);
         return aliases.getOrDefault(path, aliases.getOrDefault(path.substring(path.lastIndexOf('.') + 1), ""));
     }

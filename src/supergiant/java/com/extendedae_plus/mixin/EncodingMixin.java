@@ -18,7 +18,41 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(value = ContainerPatternEncodingTerm.class, remap = false)
-public abstract class EncodingMixin {
+public abstract class EncodingMixin implements com.extendedae_plus.upload.UploadUndo {
+
+    @Inject(method = "tryCommitUpload", at = @At("RETURN"))
+    private void eaep$recordUpload(ProcessingPatternUploadPreparation preparation, ItemStack pattern,
+            org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<ProcessingPatternUploadResult> result) {
+        if (result.getReturnValue() != ProcessingPatternUploadResult.SUCCESS) return;
+        var menu = (ContainerPatternEncodingTerm) (Object) this;
+        com.extendedae_plus.upload.UploadUndo.remember(menu.getPlayer(), preparation);
+    }
+
+    @Override
+    public void eaep$undoUpload() {
+        var menu = (ContainerPatternEncodingTerm) (Object) this;
+        var player = menu.getPlayer();
+        var receipt = com.extendedae_plus.upload.UploadUndo.receipt(player);
+        var grid = getProviderSelectionGrid();
+        if (receipt == null || grid == null
+                || !grid.getService(ae2.me.service.ActivePatternProviderDirectory.class)
+                        .isActiveProvider(receipt.container())
+                || receipt.container().isReadOnly()
+                || receipt.container().getTerminalPatternInventory() != receipt.inventory()
+                || receipt.slot() >= receipt.inventory().size()
+                || !ItemStack.areItemStacksEqual(receipt.pattern(), receipt.inventory().getStackInSlot(receipt.slot()))) {
+            player.sendStatusMessage(new TextComponentTranslation("eaep.upload.undo_unavailable"), true);
+            return;
+        }
+        com.extendedae_plus.upload.UploadUndo.clear(player);
+        ItemStack returned = receipt.inventory().extractItem(receipt.slot(), 1, false);
+        if (returned.isEmpty()) {
+            player.sendStatusMessage(new TextComponentTranslation("eaep.upload.undo_unavailable"), true);
+            return;
+        }
+        net.minecraftforge.items.ItemHandlerHelper.giveItemToPlayer(player, returned);
+        player.sendStatusMessage(new TextComponentTranslation("eaep.upload.undone"), true);
+    }
     @Shadow @Final private RestrictedInputSlot encodedPatternSlot;
     @Shadow protected abstract IGrid getProviderSelectionGrid();
     @Shadow private ProcessingPatternUploadResult tryCommitUpload(ProcessingPatternUploadPreparation target, ItemStack pattern) {

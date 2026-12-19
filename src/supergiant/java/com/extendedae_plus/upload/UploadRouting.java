@@ -40,7 +40,7 @@ public final class UploadRouting {
         String uid = transfer.details() instanceof AEProcessingPattern processing ? processing.getRecipeTypeUid() : "crafting";
         String alias = RecipeAliases.alias(uid);
         String search = alias;
-        if (search.isEmpty() && uid != null) {
+        if (search.isEmpty() && uid != null && uid.indexOf(':') < 0 && uid.indexOf('.') < 0) {
             search = uid.substring(Math.max(uid.lastIndexOf(':'), uid.lastIndexOf('.')) + 1).replace('_', ' ');
         }
         var mapped = !assembler && uid != null && !uid.isBlank() && PatternProviderMappingData.isMappingEnabled()

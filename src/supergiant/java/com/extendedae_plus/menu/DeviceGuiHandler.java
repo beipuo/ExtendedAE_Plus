@@ -27,8 +27,11 @@ public final class DeviceGuiHandler implements IGuiHandler {
         if (tile instanceof ControllerTile controller) {
             return new ControllerMenu(player, controller);
         }
-        if (tile instanceof RadioTile radio) {
+        if (tile instanceof RadioTile radio && radio.isLabeled()) {
             return new RadioMenu(player, radio);
+        }
+        if (tile instanceof com.extendedae_plus.matrix.MatrixTile matrix) {
+            return new com.extendedae_plus.matrix.MatrixMenu(player, matrix);
         }
         if (tile instanceof CutterTile cutter) {
             return new CutterMenu(player, cutter);

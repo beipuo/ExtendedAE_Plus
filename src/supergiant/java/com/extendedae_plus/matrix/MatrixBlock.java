@@ -16,7 +16,7 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.IStringSerializable;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.TextComponentTranslation;
+import ae2.api.networking.GridHelper;
 import net.minecraft.world.World;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.block.properties.PropertyEnum;
@@ -31,6 +31,7 @@ import java.util.WeakHashMap;
 @Mod.EventBusSubscriber(modid = ExtendedAEPlus.ID)
 public final class MatrixBlock extends Block {
     private static final PropertyBool CONTROLLER = PropertyBool.create("controller");
+    public static final PropertyBool PORT = PropertyBool.create("port");
     private static final PropertyEnum<FrameShape> SHAPE = PropertyEnum.create("shape", FrameShape.class);
     private static final WeakHashMap<World, Long> REVISIONS = new WeakHashMap<>();
     private final MatrixStructure.Part part;
@@ -38,24 +39,24 @@ public final class MatrixBlock extends Block {
     public MatrixBlock(MatrixStructure.Part part) {
         super(part == MatrixStructure.Part.GLASS ? Material.GLASS : Material.IRON);
         this.part = part;
-        setDefaultState(blockState.getBaseState().withProperty(CONTROLLER, false).withProperty(SHAPE, FrameShape.BLOCK));
+        setDefaultState(blockState.getBaseState().withProperty(CONTROLLER, false).withProperty(PORT, false).withProperty(SHAPE, FrameShape.BLOCK));
         setHardness(3);
         setResistance(11);
     }
 
     @Override
     protected BlockStateContainer createBlockState() {
-        return new BlockStateContainer(this, CONTROLLER, SHAPE);
+        return new BlockStateContainer(this, CONTROLLER, PORT, SHAPE);
     }
 
     @Override
     public IBlockState getStateFromMeta(int meta) {
-        return getDefaultState().withProperty(CONTROLLER, (meta & 1) != 0);
+        return getDefaultState().withProperty(CONTROLLER, (meta & 1) != 0).withProperty(PORT, (meta & 2) != 0);
     }
 
     @Override
     public int getMetaFromState(IBlockState state) {
-        return state.getValue(CONTROLLER) ? 1 : 0;
+        return (state.getValue(CONTROLLER) ? 1 : 0) | (state.getValue(PORT) ? 2 : 0);
     }
 
     @Override
@@ -87,12 +88,22 @@ public final class MatrixBlock extends Block {
 
     @Override
     public boolean hasTileEntity(IBlockState state) {
-        return isControllerSurface() && state.getValue(CONTROLLER);
+        return state.getValue(PORT) || isControllerSurface() && state.getValue(CONTROLLER);
     }
 
     @Override
     public TileEntity createTileEntity(World world, IBlockState state) {
-        return hasTileEntity(state) ? new MatrixTile() : null;
+        if (state.getValue(CONTROLLER)) return new MatrixTile();
+        return state.getValue(PORT) ? new MatrixPort() : null;
+    }
+
+    @Override
+    public void neighborChanged(IBlockState state, World world, BlockPos pos, Block neighbor, BlockPos from) {
+        super.neighborChanged(state, world, pos, neighbor, from);
+        if (world.isRemote || hasTileEntity(state) || !world.isBlockLoaded(from)) return;
+        if (GridHelper.getNodeHost(world, from) != null) {
+            world.setBlockState(pos, state.withProperty(PORT, true), 3);
+        }
     }
 
     private boolean isControllerSurface() {
@@ -143,8 +154,7 @@ public final class MatrixBlock extends Block {
         if (player.isSneaking() || player.isSpectator()) return false;
         if (!world.isRemote) {
             MatrixTile controller = tryForm(world, pos, player, player.getHeldItem(hand), true);
-            if (controller != null) controller.showStatus(player);
-            else player.sendStatusMessage(new TextComponentTranslation("eaep.matrix.incomplete"), true);
+            if (controller != null) controller.openTerminalPatternContainerGui(player);
         }
         return true;
     }
@@ -163,6 +173,19 @@ public final class MatrixBlock extends Block {
         MatrixTile existing = findController(world, structure, null);
         if (existing != null) return existing;
         BlockPos controller = canActivate(world, preferred, player, stack) ? preferred : null;
+        for (BlockPos member : BlockPos.getAllInBoxMutable(structure.min(), structure.max())) {
+            if (!canActivate(world, member, player, stack)) continue;
+            boolean wired = java.util.Arrays.stream(EnumFacing.VALUES).anyMatch(face -> {
+                BlockPos adjacent = member.offset(face);
+                return !MatrixStructure.inside(adjacent, structure.min(), structure.max())
+                        && world.isBlockLoaded(adjacent)
+                        && GridHelper.getExposedNode(world, adjacent, face.getOpposite()) != null;
+            });
+            if (wired) {
+                controller = member.toImmutable();
+                break;
+            }
+        }
         if (controller == null) {
             for (BlockPos pos : BlockPos.getAllInBoxMutable(structure.min(), structure.max())) {
                 if (canActivate(world, pos, player, stack)) {
@@ -185,8 +208,26 @@ public final class MatrixBlock extends Block {
 
     private static boolean canActivate(World world, BlockPos pos, EntityPlayer player, ItemStack stack) {
         return world.isBlockLoaded(pos) && world.getBlockState(pos).getBlock() instanceof MatrixBlock block
+                && !world.getBlockState(pos).getValue(PORT)
                 && block.isControllerSurface() && world.isBlockModifiable(player, pos)
                 && player.canPlayerEdit(pos, EnumFacing.UP, stack);
+    }
+
+    static void enableExistingPorts(MatrixTile controller, MatrixStructure structure) {
+        World world = controller.getWorld();
+        for (BlockPos pos : BlockPos.getAllInBoxMutable(structure.min(), structure.max())) {
+            var sides = controller.surfaceSides(pos);
+            if (sides.isEmpty()) continue;
+            var state = world.getBlockState(pos);
+            if (!(state.getBlock() instanceof MatrixBlock block) || block.hasTileEntity(state)) continue;
+            for (EnumFacing side : sides) {
+                BlockPos neighbor = pos.offset(side);
+                if (world.isBlockLoaded(neighbor) && GridHelper.getNodeHost(world, neighbor) != null) {
+                    world.setBlockState(pos.toImmutable(), state.withProperty(PORT, true), 3);
+                    break;
+                }
+            }
+        }
     }
 
     static MatrixTile findController(World world, MatrixStructure structure, BlockPos except) {
