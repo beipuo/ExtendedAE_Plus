@@ -1,11 +1,11 @@
 plugins {
     id 'java'
-    id 'net.neoforged.moddev.mcpforge' version '2.0.185-legacy'
+    id 'top.outlands.unimined' version '1.4.49'
 }
 
 group = 'com.extendedae_plus'
 version = mod_version
-base.archivesName = 'ExtendedAE_Plus_Supergiant'
+base.archivesName = 'ExtendedAE_Plus_Outlands'
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
 // The upstream Forge 1.20 sources stay available for comparing subsequent ports.
@@ -14,45 +14,73 @@ sourceSets.main {
     resources.setSrcDirs(['src/supergiant/resources'])
 }
 
-repositories {
-    mavenCentral()
-    maven { url = 'https://maven.cleanroommc.com' }
-    maven { url = 'https://maven.minecraftforge.net' }
-}
-
-mcpForge {
-    enable {
-        cleanroomVersion = cleanroom_version
-        mcpMappings = 'de.oceanlabs.mcp:mcp_stable:39-1.12@zip'
-        obfuscateJar = true
-    }
+configurations {
+    modCompileOnly
+    compileOnly.extendsFrom(modCompileOnly)
 }
 
 def modDir = file(providers.gradleProperty('modsDir').getOrElse('libs'))
+repositories {
+    exclusiveContent {
+        forRepository { flatDir { dirs modDir } }
+        filter { includeGroup 'local.mods' }
+    }
+    // MCP publishes the stable mapping ZIP without a POM.
+    exclusiveContent {
+        forRepository {
+            maven {
+                url = 'https://maven.minecraftforge.net/'
+                metadataSources { artifact() }
+            }
+        }
+        filter { includeModule 'de.oceanlabs.mcp', 'mcp_stable' }
+    }
+}
+
+repositories.all { repo ->
+    if (repo.name != 'uniminedMaven') repo.content { excludeGroup 'net.minecraft' }
+}
+
+unimined.minecraft {
+    version '1.12.2'
+    mappings { mcp('stable', '39-1.12') }
+    outlands {
+        loader outlands_version
+        jarMetadata { license 'LGPL-3.0' }
+        runs.all {
+            systemProperty('outlands.dev.mixin', 'extendedae_plus.supergiant.mixins.json')
+        }
+    }
+    defaultRemapJar = false
+    remap(tasks.named('jar').get()) {
+        mixinRemap {
+            enableBaseMixin()
+            // AE2S targets use stable names and all mixins declare remap = false.
+            disableRefmap()
+        }
+    }
+    mods { remap(configurations.modCompileOnly) }
+}
+
 dependencies {
     // AEBaseGui implements the optional Mouse Tweaks API.
     compileOnly files(new File(modDir, 'mousetweaks-1.12.2-3.2.1.jar'))
     if (providers.gradleProperty('topDev').isPresent()) {
         compileOnly files(property('topDev'))
     } else {
-        modCompileOnly files(new File(modDir, 'TheOneProbe-CE-1.12-1.4.1.jar'))
+        modCompileOnly "local.mods:TheOneProbe-CE-1.12:1.4.1"
     }
     // Already deobfuscated development jars can also be supplied for offline builds.
     if (providers.gradleProperty('ae2sDev').isPresent()) {
         implementation files(property('ae2sDev'))
     } else {
-        modImplementation files(new File(modDir, "AppliedEnergistics2-Supergiant-${ae2s_version}.jar"))
+        modImplementation "local.mods:AppliedEnergistics2-Supergiant:${ae2s_version}"
     }
     if (providers.gradleProperty('heiDev').isPresent()) {
         compileOnly files(property('heiDev'))
     } else {
-        modCompileOnly files(new File(modDir, "HadEnoughItems_1.12.2-${hei_version}.jar"))
+        modCompileOnly "local.mods:HadEnoughItems_1.12.2:${hei_version}"
     }
-}
-
-mixin {
-    config 'extendedae_plus.supergiant.mixins.json'
-    writeConfigsToJarManifest = true
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -87,6 +115,8 @@ processResources {
 }
 
 jar {
+    archiveClassifier = 'dev'
+    finalizedBy tasks.named('remapJar')
     from(['LICENSE', 'LICENSE-RESOURCES', 'NOTICE-SUPERGIANT', 'LICENSE-ExtendedAE.txt']) { into 'META-INF' }
     manifest {
         attributes('Implementation-Title': project.name, 'Implementation-Version': project.version)

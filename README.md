@@ -1,8 +1,19 @@
 # ExtendedAE_Plus_Supergiant
 
-本分支适用于 Minecraft 1.12.2、Cleanroom 和 AE2 Supergiant 1.2.5。原版功能说明仅供参考，本分支不包含超级装配矩阵。
+本分支适用于 Minecraft 1.12.2、Outlands 0.14.0 和 AE2 Supergiant 1.2.5。原版功能说明仅供参考，本分支不包含超级装配矩阵。
 
 ExtendedAE Plus 是一个面向 Applied Energistics 2 与 ExtendedAE 的功能增强附属模组，专注于样板（Pattern）相关的效率与易用性提升。
+
+## Outlands 构建
+
+使用 JDK 25 和项目自带的 Gradle Wrapper。首次生成 Minecraft 开发环境还需要 JDK 8，可通过 `JAVA_HOME_8` 指定。在 `libs/` 放入以下依赖，也可以通过 `-PmodsDir=路径` 指定目录。
+
+- `AppliedEnergistics2-Supergiant-1.2.5.jar`
+- `HadEnoughItems_1.12.2-4.38.1.jar`
+- `TheOneProbe-CE-1.12-1.4.1.jar`
+- `mousetweaks-1.12.2-3.2.1.jar`
+
+运行 `./gradlew build` 后，从 `build/libs/` 选择 `ExtendedAE_Plus_Outlands-1.0.1.jar`。保留原有模组 ID `extendedae_plus`，请勿与 Supergiant 分支的同名模组同时安装。
 
 ## 功能简介
 
