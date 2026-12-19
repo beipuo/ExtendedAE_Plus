@@ -55,31 +55,44 @@ public abstract class UploadOverlayMixin {
 
     @Unique
     private static final ResourceLocation EAEP$UPLOAD_BUTTONS =
-            new ResourceLocation("extendedae_plus", "upload_group_buttons.png");
+            new ResourceLocation("extendedae_plus", "textures/guis/upload_group_buttons.png");
 
     @Inject(method = "drawAbsoluteLayer", at = @At("RETURN"))
     private void eaep$draw(Rectangle area, Point mouse, CallbackInfo ci) {
         if (!visible || !searchField.getVisible() || !(endpoint instanceof UploadPreferences.Menu prefs)) return;
         var origin = getOverlayOrigin();
         GlStateManager.pushMatrix();
-        GlStateManager.translate(0, 0, GuiRenderLayers.FLOATING_WINDOW + 5);
-        for (int i = 0; i < 2; i++) {
-            int x = origin.x() + 111 + 14 * i, y = origin.y() + 5;
-            boolean active = i == 0 ? prefs.eaep$grouped() : prefs.eaep$auto();
-            boolean hover = mouse.x() >= x && mouse.y() >= y && mouse.x() < x + 12 && mouse.y() < y + 13;
+        try {
+            GlStateManager.translate(0, 0, GuiRenderLayers.FLOATING_WINDOW + 5);
+            GlStateManager.color(1, 1, 1, 1);
+            GlStateManager.enableTexture2D();
+            GlStateManager.enableAlpha();
             Minecraft.getMinecraft().getTextureManager().bindTexture(EAEP$UPLOAD_BUTTONS);
-            Gui.drawModalRectWithCustomSizedTexture(x, y, hover ? 19 : 3, 34, 12, 13, 256, 256);
-            Gui.drawModalRectWithCustomSizedTexture(x, y, active ? 19 : 3, i == 0 ? 4 : 19, 12, 13, 256, 256);
+            for (int i = 0; i < 2; i++) {
+                Rectangle button = eaep$button(i);
+                boolean hover = button.contains(mouse.x() - origin.x(), mouse.y() - origin.y());
+                boolean active = i == 0 ? prefs.eaep$grouped() : prefs.eaep$auto();
+                int x = origin.x() + button.x, y = origin.y() + button.y;
+                Gui.drawModalRectWithCustomSizedTexture(x, y, hover ? 17 : 3, 34, 12, 12, 256, 256);
+                Gui.drawModalRectWithCustomSizedTexture(x + 2, y + 2, active ? 20 : 4, 4 + i * 16, 8, 8, 256, 256);
+            }
+        } finally {
+            GlStateManager.popMatrix();
         }
-        GlStateManager.popMatrix();
+    }
+
+    @Unique
+    private static Rectangle eaep$button(int index) {
+        // The shortened search field ends at 81 and the close button begins at 111.
+        return new Rectangle(83 + 14 * index, 6, 12, 12);
     }
 
     @Unique
     private int eaep$control(int x, int y) {
         if (!visible || !searchField.getVisible() || !(endpoint instanceof UploadPreferences.Menu)) return -1;
-        int dx = x - bounds.x - 111, dy = y - bounds.y - 5;
-        if (dy < 0 || dy >= 13 || dx < 0 || dx >= 26 || dx % 14 >= 12) return -1;
-        return dx < 14 ? UploadPreferences.GROUP : UploadPreferences.AUTO;
+        if (eaep$button(0).contains(x - bounds.x, y - bounds.y)) return UploadPreferences.GROUP;
+        if (eaep$button(1).contains(x - bounds.x, y - bounds.y)) return UploadPreferences.AUTO;
+        return -1;
     }
 
     @Inject(method = "onMouseDown", at = @At("HEAD"), cancellable = true)
@@ -115,5 +128,3 @@ public abstract class UploadOverlayMixin {
         }
     }
 }
-
-

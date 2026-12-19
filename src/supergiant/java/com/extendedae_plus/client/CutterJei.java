@@ -32,6 +32,7 @@ public final class CutterJei implements IModPlugin {
     public void register(IModRegistry registry) {
         registry.addRecipes(CuttingRecipes.all().stream().map(Wrapper::new).toList(), UID);
         registry.addRecipeCatalyst(new ItemStack(Content.CUTTER), UID);
+        registry.addRecipeClickArea(CutterScreen.class, 131, 36, 6, 18, UID);
     }
 
     private record Wrapper(CuttingRecipes.Recipe recipe) implements IRecipeWrapper {

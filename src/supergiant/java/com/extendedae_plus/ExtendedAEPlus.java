@@ -18,7 +18,7 @@ import com.extendedae_plus.wireless.ChannelCard;
 import com.extendedae_plus.wireless.WirelessService;
 import net.minecraftforge.fml.common.event.FMLServerStoppedEvent;
 
-@Mod(modid = ExtendedAEPlus.ID, name = "ExtendedAE Plus", useMetadata = true,
+@Mod(modid = ExtendedAEPlus.ID, name = "ExtendedAE_Plus_Supergiant", useMetadata = true,
         acceptedMinecraftVersions = "[1.12.2]", dependencies = "required-after:ae2")
 public final class ExtendedAEPlus {
     public static final String ID = "extendedae_plus";

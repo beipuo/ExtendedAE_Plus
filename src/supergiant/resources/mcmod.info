@@ -1,7 +1,7 @@
 [
   {
     "modid": "extendedae_plus",
-    "name": "ExtendedAE Plus",
+    "name": "ExtendedAE_Plus_Supergiant",
     "description": "ExtendedAE Plus for Applied Energistics 2 Supergiant",
     "version": "${version}",
     "mcversion": "1.12.2",

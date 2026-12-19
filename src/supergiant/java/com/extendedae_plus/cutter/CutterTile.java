@@ -2,6 +2,10 @@ package com.extendedae_plus.cutter;
 
 import ae2.api.config.Actionable;
 import ae2.api.config.PowerMultiplier;
+import ae2.api.config.Settings;
+import ae2.api.config.YesNo;
+import ae2.api.util.IConfigurableObject;
+import ae2.util.ConfigManager;
 import ae2.api.inventories.InternalInventory;
 import ae2.api.networking.IGridNode;
 import ae2.api.networking.energy.IEnergySource;
@@ -32,7 +36,7 @@ import net.minecraftforge.items.ItemHandlerHelper;
 import java.util.EnumSet;
 import java.util.List;
 
-public class CutterTile extends AENetworkedPoweredTile implements IGridTickable, IUpgradeableObject, ae2.helpers.IOutputSideConfigHost {
+public class CutterTile extends AENetworkedPoweredTile implements IGridTickable, IUpgradeableObject, IConfigurableObject, ae2.helpers.IOutputSideConfigHost {
     static final int DURATION = 200;
     private final AppEngInternalInventory input = new AppEngInternalInventory(this, 1, 64);
     private final AppEngInternalInventory output = new AppEngInternalInventory(this, 1, 64);
@@ -55,7 +59,10 @@ public class CutterTile extends AENetworkedPoweredTile implements IGridTickable,
                 }
             }));
     private final IUpgradeInventory upgrades = UpgradeInventories.forMachine(getItemFromTile().getItem(), 5, this::wake);
-    private boolean automatic;
+    private final ConfigManager config = new ConfigManager(() -> {
+        saveChanges();
+        wake();
+    });
     private int sides = 63;
     private int progress;
     private int batch;
@@ -67,6 +74,7 @@ public class CutterTile extends AENetworkedPoweredTile implements IGridTickable,
     }
 
     public CutterTile() {
+        config.registerSetting(Settings.AUTO_EXPORT, YesNo.NO);
         setInternalMaxPower(20000);
         setPowerSides(getGridConnectableSides(getOrientation()));
         getMainNode().setIdlePowerUsage(0).addService(IGridTickable.class, this);
@@ -128,7 +136,7 @@ public class CutterTile extends AENetworkedPoweredTile implements IGridTickable,
 
     @Override
     public TickRateModulation tickingRequest(IGridNode node, int elapsed) {
-        if (automatic && !output.getStackInSlot(0).isEmpty()) {
+        if (isAutoExportEnabled() && !output.getStackInSlot(0).isEmpty()) {
             exportOutput();
         }
         ItemStack source = input.getStackInSlot(0);
@@ -141,7 +149,7 @@ public class CutterTile extends AENetworkedPoweredTile implements IGridTickable,
         }
         if (possible == 0) {
             setWorking(false);
-            return automatic && !output.getStackInSlot(0).isEmpty() ? TickRateModulation.SLOWER : TickRateModulation.SLEEP;
+            return isAutoExportEnabled() && !output.getStackInSlot(0).isEmpty() ? TickRateModulation.SLOWER : TickRateModulation.SLEEP;
         }
         if (batch == 0) {
             batch = possible;
@@ -250,18 +258,21 @@ public class CutterTile extends AENetworkedPoweredTile implements IGridTickable,
         return getItemFromTile();
     }
 
-    boolean isAutoExportEnabled() {
-        return automatic;
+    @Override
+    public ConfigManager getConfigManager() {
+        return config;
     }
 
-    void toggleAutoExport() {
-        automatic = !automatic;
-        saveChanges();
-        wake();
+    boolean isAutoExportEnabled() {
+        return config.getSetting(Settings.AUTO_EXPORT) == YesNo.YES;
+    }
+
+    int processingTicks() {
+        return progress;
     }
 
     void describe(NBTTagCompound tag) {
-        tag.setBoolean("auto", automatic);
+        tag.setBoolean("auto", isAutoExportEnabled());
         tag.setInteger("sides", sides);
         tag.setInteger("progress", progress);
         tag.setInteger("parallel", batch);
@@ -326,7 +337,7 @@ public class CutterTile extends AENetworkedPoweredTile implements IGridTickable,
         input.readFromNBT(tag, "cutInput");
         output.readFromNBT(tag, "cutOutput");
         upgrades.readFromNBT(tag, "upgrades");
-        automatic = tag.getBoolean("auto");
+        config.putSetting(Settings.AUTO_EXPORT, tag.getBoolean("auto") ? YesNo.YES : YesNo.NO);
         sides = tag.hasKey("sides") ? tag.getInteger("sides") & 63 : 63;
         progress = Math.clamp(tag.getInteger("progress"), 0, DURATION - 1);
         batch = Math.clamp(tag.getInteger("parallel"), 0, getParallelLimit());
@@ -337,7 +348,7 @@ public class CutterTile extends AENetworkedPoweredTile implements IGridTickable,
     public void exportSettings(SettingsFrom mode, NBTTagCompound tag) {
         super.exportSettings(mode, tag);
         if (mode == SettingsFrom.MEMORY_CARD) {
-            tag.setBoolean("auto", automatic);
+            tag.setBoolean("auto", isAutoExportEnabled());
             tag.setInteger("sides", sides);
         }
     }
@@ -346,7 +357,7 @@ public class CutterTile extends AENetworkedPoweredTile implements IGridTickable,
     public void importSettings(SettingsFrom mode, NBTTagCompound tag, EntityPlayer player) {
         super.importSettings(mode, tag, player);
         if (mode == SettingsFrom.MEMORY_CARD && tag.hasKey("sides")) {
-            automatic = tag.getBoolean("auto");
+            config.putSetting(Settings.AUTO_EXPORT, tag.getBoolean("auto") ? YesNo.YES : YesNo.NO);
             sides = tag.getInteger("sides") & 63;
             wake();
         }

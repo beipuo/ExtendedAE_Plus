@@ -5,7 +5,7 @@ plugins {
 
 group = 'com.extendedae_plus'
 version = mod_version
-base.archivesName = 'ExtendedAE-Plus-1.12.2'
+base.archivesName = 'ExtendedAE_Plus_Supergiant'
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
 // The upstream Forge 1.20 sources stay available for comparing subsequent ports.
@@ -30,6 +30,8 @@ mcpForge {
 
 def modDir = file(providers.gradleProperty('modsDir').getOrElse('libs'))
 dependencies {
+    // AEBaseGui implements the optional Mouse Tweaks API.
+    compileOnly files(new File(modDir, 'mousetweaks-1.12.2-3.2.1.jar'))
     if (providers.gradleProperty('topDev').isPresent()) {
         compileOnly files(property('topDev'))
     } else {

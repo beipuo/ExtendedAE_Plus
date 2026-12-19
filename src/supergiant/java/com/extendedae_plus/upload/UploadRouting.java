@@ -60,9 +60,9 @@ public final class UploadRouting {
             name = descriptor.providerName();
             matches.add(target);
         }
-        var eligible = !ambiguous && !matches.isEmpty() ? matches : java.util.List.<PatternContainer>of();
-        eligible.sort(Comparator.comparingInt(directory::getEmptySlots).reversed());
-        for (var candidate : eligible) {
+        if (ambiguous || matches.isEmpty()) return null;
+        matches.sort(Comparator.comparingInt(directory::getEmptySlots).reversed());
+        for (var candidate : matches) {
             if (UploadSlotAccess.eaep$findSlot(candidate, transfer) != null) return candidate;
         }
         return null;

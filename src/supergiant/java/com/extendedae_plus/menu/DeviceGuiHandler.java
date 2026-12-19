@@ -18,7 +18,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 
 public final class DeviceGuiHandler implements IGuiHandler {
     @Override
-    public DeviceMenu<?> getServerGuiElement(int id, EntityPlayer player, World world, int x, int y, int z) {
+    public net.minecraft.inventory.Container getServerGuiElement(int id, EntityPlayer player, World world, int x, int y, int z) {
         BlockPos pos = new BlockPos(x, y, z);
         if (!world.isBlockLoaded(pos)) {
             return null;
