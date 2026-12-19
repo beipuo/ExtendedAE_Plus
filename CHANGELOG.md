@@ -1,6 +1,15 @@
 # Changelog
 
 
+## [Outlands 1.0.2]
+
+适用于 Minecraft 1.12.2（Outlands 0.14.0），使用 AE2 Supergiant 1.2.5 构建。请按加载器选择对应版本，两个版本不能同时安装。
+
+- 新增 Outlands 构建，保留模组 ID `extendedae_plus`。
+- 修复普通无线收发器主手空手时潜行左键无法降频的问题。每次触发降低 1，最低为 0，保留原版挖掘行为。创造模式下请注意避免误拆。
+- 修复 c-h716、fish_dan_ 和 _leng 人偶的羊毛配方，支持任意颜色的羊毛。
+- 修复开发环境中模组版本号显示为 1.0 的问题。
+
 ## [Supergiant 1.0.1]
 
 适用于 Minecraft 1.12.2（Cleanroom），使用 AE2 Supergiant 1.2.5 构建。
