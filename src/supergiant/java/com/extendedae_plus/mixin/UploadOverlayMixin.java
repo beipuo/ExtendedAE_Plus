@@ -64,7 +64,7 @@ public abstract class UploadOverlayMixin {
         GlStateManager.pushMatrix();
         GlStateManager.translate(0, 0, GuiRenderLayers.FLOATING_WINDOW + 5);
         for (int i = 0; i < 2; i++) {
-            int x = origin.x() + 83 + 14 * i, y = origin.y() + 5;
+            int x = origin.x() + 111 + 14 * i, y = origin.y() + 5;
             boolean active = i == 0 ? prefs.eaep$grouped() : prefs.eaep$auto();
             boolean hover = mouse.x() >= x && mouse.y() >= y && mouse.x() < x + 12 && mouse.y() < y + 13;
             Minecraft.getMinecraft().getTextureManager().bindTexture(EAEP$UPLOAD_BUTTONS);
@@ -77,7 +77,7 @@ public abstract class UploadOverlayMixin {
     @Unique
     private int eaep$control(int x, int y) {
         if (!visible || !searchField.getVisible() || !(endpoint instanceof UploadPreferences.Menu)) return -1;
-        int dx = x - bounds.x - 83, dy = y - bounds.y - 5;
+        int dx = x - bounds.x - 111, dy = y - bounds.y - 5;
         if (dy < 0 || dy >= 13 || dx < 0 || dx >= 26 || dx % 14 >= 12) return -1;
         return dx < 14 ? UploadPreferences.GROUP : UploadPreferences.AUTO;
     }
