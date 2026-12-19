@@ -78,22 +78,15 @@ public final class RadioBlock<T extends RadioTile> extends DeviceBlock.NonFull<T
             }
             return true;
         }
-        if (!tile.isLabeled() && (held.getItem() == Content.CHANNEL_CARD || player.isSneaking())) {
+        if (!tile.isLabeled() && held.getItem() == Content.CHANNEL_CARD) return true;
+        if (!tile.isLabeled() && player.isSneaking()) {
             if (!world.isRemote && tile.mayConfigure(player) && player.canPlayerEdit(pos, side, held)) {
-                if (held.getItem() == Content.CHANNEL_CARD) {
-                    if (player.isSneaking()) {
-                        tile.tune(ChannelCard.frequency(held), tile.master());
-                    } else {
-                        ChannelCard.set(held, tile.frequency(), player);
-                    }
-                } else {
-                    int step = held.getItem() == Item.getItemFromBlock(Blocks.REDSTONE_TORCH) ? 10 : 1;
-                    if (held.getItem() == Items.STICK) {
-                        step = -10;
-                    }
-                    if (tile.frequency() <= Long.MAX_VALUE - Math.max(0, step)) {
-                        tile.tune(tile.frequency() + step, tile.master());
-                    }
+                int step = held.getItem() == Item.getItemFromBlock(Blocks.REDSTONE_TORCH) ? 10 : 1;
+                if (held.getItem() == Items.STICK) {
+                    step = -10;
+                }
+                if (tile.frequency() <= Long.MAX_VALUE - Math.max(0, step)) {
+                    tile.tune(tile.frequency() + step, tile.master());
                 }
                 player.sendStatusMessage(new TextComponentTranslation("gui.extendedae_plus.frequency", tile.frequency()), true);
             }

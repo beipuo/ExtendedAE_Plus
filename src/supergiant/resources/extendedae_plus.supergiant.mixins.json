@@ -4,7 +4,7 @@
   "package": "com.extendedae_plus.mixin",
   "mixins": [
     "OreFilterAccess", "ProviderBatchMixin", "ProviderMenuMixin", "UploadPreparationAccess",
-    "UploadSessionMixin", "UploadMenuMixin", "UploadSlotAccess", "UploadRoutingMixin", "EncodingMixin"
+    "UploadSessionMixin", "UploadMenuMixin", "UploadSlotAccess", "UploadRoutingMixin", "EncodingMixin", "PartPlacementMixin"
   ],
   "client": ["UploadOverlayMixin", "PatternTerminalSearchMixin", "PatternTerminalAccess", "PatternRowAccess"],
   "injectors": { "defaultRequire": 1 }
