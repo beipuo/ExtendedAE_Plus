@@ -8,9 +8,28 @@ version = mod_version
 base.archivesName = 'ExtendedAE_Plus_Outlands'
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
+// Outlands scans classes and resources separately in development, so @Mod needs its own version.
+def versionSource = layout.buildDirectory.dir('generated/sources/modVersion')
+def generateModVersion = tasks.register('generateModVersion') {
+    def release = project.version.toString()
+    inputs.property('version', release)
+    outputs.dir(versionSource)
+    doLast {
+        def file = versionSource.get().file('com/extendedae_plus/ModVersion.java').asFile
+        file.parentFile.mkdirs()
+        file.text = """package com.extendedae_plus;
+
+final class ModVersion {
+    static final String VERSION = "${release}";
+}
+"""
+    }
+}
+
 // The upstream Forge 1.20 sources stay available for comparing subsequent ports.
 sourceSets.main {
     java.setSrcDirs(['src/supergiant/java'])
+    java.srcDir(generateModVersion)
     resources.setSrcDirs(['src/supergiant/resources'])
 }
 
