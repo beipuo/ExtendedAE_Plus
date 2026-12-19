@@ -29,6 +29,33 @@ public final class MatrixPort extends AENetworkedTile implements ServerTickingTi
     }
 
     @Override
+    protected void writeToStream(io.netty.buffer.ByteBuf data) {
+        super.writeToStream(data);
+        int mask = 0;
+        for (EnumFacing side : exposed) mask |= 1 << side.getIndex();
+        data.writeByte(mask);
+    }
+
+    @Override
+    protected boolean readFromStream(io.netty.buffer.ByteBuf data) {
+        boolean changed = super.readFromStream(data);
+        int mask = data.readUnsignedByte();
+        var sides = EnumSet.noneOf(EnumFacing.class);
+        for (EnumFacing side : EnumFacing.VALUES) {
+            if ((mask & 1 << side.getIndex()) != 0) sides.add(side);
+        }
+        if (exposed.equals(sides)) return changed;
+        exposed.clear();
+        exposed.addAll(sides);
+        return true;
+    }
+
+    @Override
+    public ae2.api.util.AECableType getCableConnectionType(EnumFacing side) {
+        return exposed.contains(side) ? ae2.api.util.AECableType.COVERED : ae2.api.util.AECableType.NONE;
+    }
+
+    @Override
     public void serverTick() {
         var node = getGridNode();
         if (node == null) return;
@@ -50,11 +77,12 @@ public final class MatrixPort extends AENetworkedTile implements ServerTickingTi
             if (node.getConnections().contains(connection)) connection.destroy();
             connection = null;
         }
-        if (target != null && connection == null) connection = GridHelper.createConnection(node, target);
         if (!exposed.equals(sides)) {
             exposed.clear();
             exposed.addAll(sides);
             onGridConnectableSidesChanged();
+            markForUpdate();
         }
+        if (target != null && connection == null) connection = GridHelper.createConnection(node, target);
     }
 }

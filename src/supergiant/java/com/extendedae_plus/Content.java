@@ -2,7 +2,6 @@ package com.extendedae_plus;
 
 import com.extendedae_plus.cutter.CutterBlock;
 import com.extendedae_plus.cutter.CutterTile;
-import com.extendedae_plus.cutter.SuperCutterTile;
 import com.extendedae_plus.matrix.MatrixBlock;
 import com.extendedae_plus.matrix.MatrixBuilder;
 import com.extendedae_plus.matrix.MatrixStructure;
@@ -53,8 +52,6 @@ public final class Content {
     };
 
     public static final Block CUTTER = block("circuit_cutter", new CutterBlock(CutterTile.class));
-    public static final Block SUPER_CRYSTAL_ASSEMBLER = block("crystal_assembler_plus", new com.extendedae_plus.crystal.SuperCrystalBlock());
-    public static final Block SUPER_CUTTER = block("circuit_cutter_plus", new CutterBlock(SuperCutterTile.class));
     public static final Block TAG_INTERFACE = block("tag_inventory_me_interface", new DeviceBlock<>(TagInterfaceTile.class));
     public static final Block RADIO = block("wireless_transceiver", new RadioBlock<>(RadioTile.class));
     public static final Block LABELED_RADIO = block("labeled_wireless_transceiver", new RadioBlock<>(LabeledRadioTile.class));
@@ -107,8 +104,6 @@ public final class Content {
     public static void registerBlocks(RegistryEvent.Register<Block> event) {
         BLOCKS.forEach(event.getRegistry()::register);
         registerTile(CUTTER, CutterTile.class);
-        registerTile(SUPER_CUTTER, SuperCutterTile.class);
-        registerTile(SUPER_CRYSTAL_ASSEMBLER, com.extendedae_plus.crystal.SuperCrystalAssembler.class);
         registerTile(TAG_INTERFACE, TagInterfaceTile.class);
         registerTile(RADIO, RadioTile.class);
         registerTile(LABELED_RADIO, LabeledRadioTile.class);

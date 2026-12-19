@@ -13,7 +13,6 @@ import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiTextField;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 
 public final class DeviceScreens {
@@ -40,11 +39,14 @@ public final class DeviceScreens {
         private static final ResourceLocation BACKGROUND = ExtendedAEPlus.id("textures/guis/circuit_cutter.png");
         private ae2.client.gui.widgets.SettingToggleButton<ae2.api.config.YesNo> automatic;
         private ae2.client.gui.widgets.ActionButton outputSides;
-        private boolean editingSides;
-        private final GuiButton[] sides = new GuiButton[6];
+        private static final ae2.client.gui.style.Blitter UPGRADES =
+                ae2.client.gui.style.Blitter.texture("guis/extra_panels.png", 128, 128);
+
+        private static final ae2.client.gui.style.Blitter TOOLBAR = ae2.client.gui.style.Blitter.texture(
+                new ResourceLocation("ae2", "textures/guis/sprites/vertical_buttons_bg.png"), 21, 26);
 
         Cutter(CutterMenu menu) {
-            super(menu, 176, 172);
+            super(menu, 176, 183);
         }
 
         @Override
@@ -52,21 +54,14 @@ public final class DeviceScreens {
             automatic = addButton(new ae2.client.gui.widgets.SettingToggleButton<>(
                     ae2.api.config.Settings.AUTO_EXPORT, ae2.api.config.YesNo.NO,
                     (button, backwards) -> MenuNetwork.send(menu, 0, new NBTTagCompound())));
-            automatic.x = guiLeft - 18;
-            automatic.y = guiTop + 8;
+            automatic.x = guiLeft - 15;
+            automatic.y = guiTop + 3;
             outputSides = addButton(new ae2.client.gui.widgets.ActionButton(ae2.api.config.ActionItems.OUTPUT_SIDES,
-                    () -> {
-                        editingSides = !editingSides;
-                        refresh(menu.state());
-                    }));
-            outputSides.x = guiLeft - 18;
-            outputSides.y = guiTop + 28;
+                    () -> MenuNetwork.send(menu, 7, new NBTTagCompound())));
+            outputSides.x = guiLeft - 15;
+            outputSides.y = guiTop + 25;
             outputSides.setVisibility(false);
-            for (EnumFacing side : EnumFacing.VALUES) {
-                int i = side.getIndex();
-                sides[i] = button(i + 1, 40 + i * 16, 63, 16, "");
-                sides[i].visible = false;
-            }
+
         }
 
         @Override
@@ -92,26 +87,38 @@ public final class DeviceScreens {
             boolean exporting = data.getBoolean("auto");
             automatic.set(exporting ? ae2.api.config.YesNo.YES : ae2.api.config.YesNo.NO);
             outputSides.setVisibility(exporting);
-            if (!exporting) editingSides = false;
-            for (EnumFacing side : EnumFacing.VALUES) {
-                int i = side.getIndex();
-                boolean enabled = (data.getInteger("sides") & 1 << i) != 0;
-                sides[i].visible = editingSides;
-                sides[i].displayString = (enabled ? "§a" : "§7") + tr("side." + side.getName());
-            }
+
         }
 
         @Override
         protected void drawGuiContainerBackgroundLayer(float ticks, int mouseX, int mouseY) {
             GlStateManager.color(1, 1, 1, 1);
             mc.getTextureManager().bindTexture(BACKGROUND);
-            drawTexturedModalRect(guiLeft, guiTop, 0, 0, xSize, ySize);
+            drawTexturedModalRect(guiLeft, guiTop, 0, 0, 176, 87);
+            for (int y = 87; y < 96; y++) {
+                drawTexturedModalRect(guiLeft, guiTop + y, 0, 86, 176, 1);
+            }
+            drawTexturedModalRect(guiLeft, guiTop + 96, 0, 87, 176, 80);
+            for (int y = 176; y < 178; y++) {
+                drawTexturedModalRect(guiLeft, guiTop + y, 0, 166, 176, 1);
+            }
+            drawTexturedModalRect(guiLeft, guiTop + 178, 0, 167, 176, 5);
             int height = menu.state().getInteger("progress") * 18 / 200;
             drawTexturedModalRect(guiLeft + 131, guiTop + 54 - height, 176, 18 - height, 6, height);
-            panel(guiLeft + 175, guiTop + 4, 26, 80);
-            for (int i = 0; i < 4; i++) {
-                slot(guiLeft + 180, guiTop + 9 + 18 * i);
+            var upgrades = UPGRADES;
+            int panelX = guiLeft + 177;
+            int panelY = guiTop;
+            upgrades.copy().src(0, 0, 29, 23).dest(panelX, panelY).blit();
+            for (int i = 1; i < menu.upgradeSlots - 1; i++) {
+                upgrades.copy().src(0, 5, 29, 18).dest(panelX, panelY + 5 + 18 * i).blit();
             }
+            upgrades.copy().src(0, 5, 29, 25)
+                    .dest(panelX, panelY + 5 + 18 * (menu.upgradeSlots - 1)).blit();
+            int left = guiLeft - 17;
+            int toolbarHeight = outputSides.visible ? 50 : 28;
+            TOOLBAR.copy().src(0, 0, 21, 2).dest(left, guiTop, 21, 2).blit();
+            TOOLBAR.copy().src(0, 2, 21, 20).dest(left, guiTop + 2, 21, toolbarHeight - 6).blit();
+            TOOLBAR.copy().src(0, 22, 21, 4).dest(left, guiTop + toolbarHeight - 4, 21, 4).blit();
         }
 
         @Override

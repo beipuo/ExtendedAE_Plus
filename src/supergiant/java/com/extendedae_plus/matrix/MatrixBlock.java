@@ -151,7 +151,8 @@ public final class MatrixBlock extends Block {
     @Override
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player,
                                     EnumHand hand, EnumFacing face, float x, float y, float z) {
-        if (player.isSneaking() || player.isSpectator()) return false;
+        if (player.isSneaking() || player.isSpectator()
+                || player.getHeldItem(hand).getItem() instanceof ae2.api.parts.IPartItem<?>) return false;
         if (!world.isRemote) {
             MatrixTile controller = tryForm(world, pos, player, player.getHeldItem(hand), true);
             if (controller != null) controller.openTerminalPatternContainerGui(player);
@@ -196,7 +197,8 @@ public final class MatrixBlock extends Block {
         }
         if (controller == null) return null;
         var original = world.getBlockState(controller);
-        if (!world.setBlockState(controller, original.withProperty(CONTROLLER, true), 3)) return null;
+        if (original.getValue(PORT)) world.removeTileEntity(controller);
+        if (!world.setBlockState(controller, original.withProperty(PORT, false).withProperty(CONTROLLER, true), 3)) return null;
         if (!(world.getTileEntity(controller) instanceof MatrixTile tile)) {
             world.setBlockState(controller, original, 3);
             return null;
@@ -208,7 +210,6 @@ public final class MatrixBlock extends Block {
 
     private static boolean canActivate(World world, BlockPos pos, EntityPlayer player, ItemStack stack) {
         return world.isBlockLoaded(pos) && world.getBlockState(pos).getBlock() instanceof MatrixBlock block
-                && !world.getBlockState(pos).getValue(PORT)
                 && block.isControllerSurface() && world.isBlockModifiable(player, pos)
                 && player.canPlayerEdit(pos, EnumFacing.UP, stack);
     }

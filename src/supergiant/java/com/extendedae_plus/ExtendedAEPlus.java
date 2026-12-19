@@ -31,8 +31,7 @@ public final class ExtendedAEPlus {
         MenuNetwork.register();
         NetworkRegistry.INSTANCE.registerGuiHandler(this, new DeviceGuiHandler());
         Upgrades.add(AEItems.SPEED_CARD.item(), Item.getItemFromBlock(Content.CUTTER), 4);
-        Upgrades.add(AEItems.SPEED_CARD.item(), Item.getItemFromBlock(Content.SUPER_CUTTER), 4);
-        Upgrades.add(AEItems.SPEED_CARD.item(), Item.getItemFromBlock(Content.SUPER_CRYSTAL_ASSEMBLER), 4);
+        Upgrades.add(AEItems.PARALLEL_CARD.item(), Item.getItemFromBlock(Content.CUTTER), 3);
         CuttingRecipes.register();
         RecipeAliases.load();
         ChannelCard.registerTargets();

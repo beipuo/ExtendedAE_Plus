@@ -8,6 +8,8 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.items.SlotItemHandler;
 
 public final class CutterMenu extends DeviceMenu<CutterTile> {
+    public final int upgradeSlots;
+
     public CutterMenu(EntityPlayer player, CutterTile tile) {
         super(player, tile);
         var inventory = tile.getInternalInventory().toItemHandler();
@@ -24,16 +26,20 @@ public final class CutterMenu extends DeviceMenu<CutterTile> {
             }
         });
         var upgrades = tile.getUpgrades().toItemHandler();
-        for (int slot = 0; slot < 4; slot++) {
-            addSlotToContainer(new SlotItemHandler(upgrades, slot, 180, 9 + 18 * slot));
+        upgradeSlots = upgrades.getSlots();
+        int upgradeX = 183;
+        int upgradeY = 6;
+        for (int slot = 0; slot < upgradeSlots; slot++) {
+            addSlotToContainer(new SlotItemHandler(upgrades, slot, upgradeX, upgradeY + 18 * slot));
         }
-        bindInventory(8, 90);
+        bindInventory(8, 99);
     }
 
     @Override
     protected boolean moveToDevice(ItemStack stack) {
-        if (stack.getItem() == AEItems.SPEED_CARD.item()) {
-            return mergeItemStack(stack, 2, 6, false);
+        if (stack.getItem() == AEItems.SPEED_CARD.item()
+                || stack.getItem() == AEItems.PARALLEL_CARD.item()) {
+            return mergeItemStack(stack, 2, 2 + upgradeSlots, false);
         }
         return CuttingRecipes.find(stack) != null && mergeItemStack(stack, 0, 1, false);
     }
@@ -45,6 +51,10 @@ public final class CutterMenu extends DeviceMenu<CutterTile> {
 
     @Override
     public void apply(int action, NBTTagCompound data) {
-        tile.changeSetting(action);
+        if (action == 7 && tile.isAutoExportEnabled()) {
+            ae2.core.gui.GuiOpener.openGui(player, ae2.container.GuiIds.GuiKey.OUTPUT_SIDES, tile);
+        } else if (action == 0) {
+            tile.toggleAutoExport();
+        }
     }
 }

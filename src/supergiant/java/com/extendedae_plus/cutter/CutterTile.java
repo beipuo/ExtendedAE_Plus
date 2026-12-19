@@ -32,7 +32,7 @@ import net.minecraftforge.items.ItemHandlerHelper;
 import java.util.EnumSet;
 import java.util.List;
 
-public class CutterTile extends AENetworkedPoweredTile implements IGridTickable, IUpgradeableObject {
+public class CutterTile extends AENetworkedPoweredTile implements IGridTickable, IUpgradeableObject, ae2.helpers.IOutputSideConfigHost {
     static final int DURATION = 200;
     private final AppEngInternalInventory input = new AppEngInternalInventory(this, 1, 64);
     private final AppEngInternalInventory output = new AppEngInternalInventory(this, 1, 64);
@@ -54,7 +54,7 @@ public class CutterTile extends AENetworkedPoweredTile implements IGridTickable,
                     return false;
                 }
             }));
-    private final IUpgradeInventory upgrades = UpgradeInventories.forMachine(getItemFromTile().getItem(), 4, this::wake);
+    private final IUpgradeInventory upgrades = UpgradeInventories.forMachine(getItemFromTile().getItem(), 5, this::wake);
     private boolean automatic;
     private int sides = 63;
     private int progress;
@@ -62,19 +62,28 @@ public class CutterTile extends AENetworkedPoweredTile implements IGridTickable,
     private ItemStack sample = ItemStack.EMPTY;
     private boolean working;
 
+    public int getProgressPercent() {
+        return 100 * progress / DURATION;
+    }
+
     public CutterTile() {
-        setInternalMaxPower(isSuper() ? 64000 : 20000);
+        setInternalMaxPower(20000);
         setPowerSides(getGridConnectableSides(getOrientation()));
         getMainNode().setIdlePowerUsage(0).addService(IGridTickable.class, this);
     }
 
-    protected boolean isSuper() {
-        return false;
+    private int getParallelLimit() {
+        return switch (upgrades.getInstalledUpgrades(AEItems.PARALLEL_CARD.item())) {
+            case 1 -> 4;
+            case 2 -> 16;
+            case 3 -> 64;
+            default -> 1;
+        };
     }
 
     @Override
     public ItemStack getItemFromTile() {
-        return new ItemStack(isSuper() ? Content.SUPER_CUTTER : Content.CUTTER);
+        return new ItemStack(Content.CUTTER);
     }
 
     @Override
@@ -124,7 +133,7 @@ public class CutterTile extends AENetworkedPoweredTile implements IGridTickable,
         }
         ItemStack source = input.getStackInSlot(0);
         var recipe = CuttingRecipes.find(source);
-        int possible = recipe == null ? 0 : recipe.parallelism(source, output.getStackInSlot(0), isSuper() ? 8 : 1);
+        int possible = recipe == null ? 0 : recipe.parallelism(source, output.getStackInSlot(0), getParallelLimit());
         // A partially paid batch must never grow when more ingredients arrive.
         if (batch > possible || !ItemHandlerHelper.canItemStacksStack(source, sample)) {
             progress = 0;
@@ -146,7 +155,7 @@ public class CutterTile extends AENetworkedPoweredTile implements IGridTickable,
             default -> 2;
         };
         int advance = Math.min(speed, DURATION - progress);
-        double cost = (isSuper() ? 2000.0 : recipe.energy()) * batch * advance / DURATION;
+        double cost = recipe.energy() * batch * advance / DURATION;
         if (!consumePower(cost)) {
             setWorking(false);
             return TickRateModulation.SLOWER;
@@ -204,12 +213,50 @@ public class CutterTile extends AENetworkedPoweredTile implements IGridTickable,
         }
     }
 
-    void changeSetting(int action) {
-        if (action == 0) {
-            automatic = !automatic;
-        } else if (action >= 1 && action <= 6) {
-            sides ^= 1 << (action - 1);
+    @Override
+    public java.util.EnumSet<EnumFacing> getOutputSides() {
+        var enabled = java.util.EnumSet.noneOf(EnumFacing.class);
+        for (EnumFacing side : EnumFacing.VALUES) {
+            if ((sides & 1 << side.getIndex()) != 0) enabled.add(side);
         }
+        return enabled;
+    }
+
+    @Override
+    public java.util.EnumSet<EnumFacing> getAllowedOutputSides() {
+        return java.util.EnumSet.allOf(EnumFacing.class);
+    }
+
+    @Override
+    public void setOutputSideEnabled(EnumFacing side, boolean enabled) {
+        int bit = 1 << side.getIndex();
+        sides = enabled ? sides | bit : sides & ~bit;
+        saveChanges();
+        wake();
+    }
+
+    @Override
+    public ae2.api.orientation.BlockOrientation getBlockOrientation() {
+        return getOrientation();
+    }
+
+    @Override
+    public void returnToMainContainer(EntityPlayer player, ae2.container.ISubGui subGui) {
+        player.openGui(com.extendedae_plus.ExtendedAEPlus.instance, 0, world, pos.getX(), pos.getY(), pos.getZ());
+    }
+
+    @Override
+    public ItemStack getMainContainerIcon() {
+        return getItemFromTile();
+    }
+
+    boolean isAutoExportEnabled() {
+        return automatic;
+    }
+
+    void toggleAutoExport() {
+        automatic = !automatic;
+        saveChanges();
         wake();
     }
 
@@ -282,7 +329,7 @@ public class CutterTile extends AENetworkedPoweredTile implements IGridTickable,
         automatic = tag.getBoolean("auto");
         sides = tag.hasKey("sides") ? tag.getInteger("sides") & 63 : 63;
         progress = Math.clamp(tag.getInteger("progress"), 0, DURATION - 1);
-        batch = Math.clamp(tag.getInteger("parallel"), 0, isSuper() ? 8 : 1);
+        batch = Math.clamp(tag.getInteger("parallel"), 0, getParallelLimit());
         sample = new ItemStack(tag.getCompoundTag("batchInput"));
     }
 

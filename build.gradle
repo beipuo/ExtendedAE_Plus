@@ -30,6 +30,11 @@ mcpForge {
 
 def modDir = file(providers.gradleProperty('modsDir').getOrElse('libs'))
 dependencies {
+    if (providers.gradleProperty('topDev').isPresent()) {
+        compileOnly files(property('topDev'))
+    } else {
+        modCompileOnly files(new File(modDir, 'TheOneProbe-CE-1.12-1.4.1.jar'))
+    }
     // Already deobfuscated development jars can also be supplied for offline builds.
     if (providers.gradleProperty('ae2sDev').isPresent()) {
         implementation files(property('ae2sDev'))
@@ -65,8 +70,7 @@ processResources {
         include 'models/block/mirror_pattern_provider*.json', 'textures/block/mirror_pattern_provider/**'
         include 'models/block/assembler_matrix_*.json', 'textures/block/assembler_matrix_*.png'
         include 'models/block/super_assembler_matrix_frame_*_*.json', 'models/block/super_assembler_matrix_wall.json'
-        include 'textures/block/matrix_frame_connections/**', 'textures/block/super_circuit_cutter*.png'
-        include 'models/block/super_crystal_assembler_*.json', 'textures/block/super_crystal_assembler*.png*'
+        include 'textures/block/matrix_frame_connections/**'
         include 'textures/block/drive/cells/infinity_biginteger_cell.png'
         include 'models/block/drive/cells/infinity_biginteger_cell.json'
         include 'textures/item/core/infinity_core.png'
