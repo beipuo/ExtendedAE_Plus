@@ -13,14 +13,24 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.World;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
 
 public final class ChannelCard extends Item {
-    private static final String KEY = "eaepBinding";
+    private static final String KEY = "eaepRadioBinding";
 
     public ChannelCard() {
         setMaxStackSize(1);
+    }
+
+    @Override
+    public EnumActionResult onItemUse(EntityPlayer player, World world, BlockPos pos, EnumHand hand,
+                                      EnumFacing side, float x, float y, float z) {
+        // The server binds in onItemUseFirst. Consume the client click after the block packet
+        // has been sent so it cannot also toggle auto-connect as an air click.
+        return player.isSneaking() && world.getTileEntity(pos) instanceof RadioTile
+                ? EnumActionResult.SUCCESS : EnumActionResult.PASS;
     }
 
     @Override
@@ -38,6 +48,7 @@ public final class ChannelCard extends Item {
         }
         var data = stack.getOrCreateSubCompound(KEY);
         data.setUniqueId("radio", radio.id());
+        radio.saveChanges();
         data.setInteger("dimension", world.provider.getDimension());
         data.setLong("pos", pos.toLong());
         data.setBoolean("enabled", true);
@@ -58,6 +69,12 @@ public final class ChannelCard extends Item {
             message(player, enabled ? "on" : "off");
         }
         return new ActionResult<>(EnumActionResult.SUCCESS, stack);
+    }
+
+    @Override
+    public boolean hasEffect(ItemStack stack) {
+        var data = stack.getSubCompound(KEY);
+        return data != null && data.hasUniqueId("radio");
     }
 
     @Override
@@ -90,15 +107,19 @@ public final class ChannelCard extends Item {
         if (chosen != null) return chosen;
         chosen = target(player.getHeldItemOffhand());
         if (chosen != null) return chosen;
+        var targets = new HashSet<UUID>();
         for (ItemStack stack : player.inventory.mainInventory) {
             UUID id = target(stack);
-            if (id == null) continue;
-            if (chosen != null && !chosen.equals(id)) {
-                message(player, "conflict");
-                return null;
-            }
-            chosen = id;
+            if (id != null) targets.add(id);
         }
-        return chosen;
+        EnderStorageCards.collect(player, stack -> {
+            UUID id = target(stack);
+            if (id != null) targets.add(id);
+        });
+        if (targets.size() > 1) {
+            message(player, "conflict");
+            return null;
+        }
+        return targets.isEmpty() ? null : targets.iterator().next();
     }
 }

@@ -1,11 +1,17 @@
 package com.extendedae_plus.wireless;
 
 import ae2.api.networking.GridFlags;
+import ae2.api.networking.IGridConnection;
+import ae2.api.networking.pathing.ControllerState;
+import ae2.api.orientation.BlockOrientation;
 import ae2.api.networking.GridHelper;
 import ae2.api.networking.IGridNode;
 import ae2.api.networking.IManagedGridNode;
 import ae2.api.util.AECableType;
+import ae2.me.GridNode;
+import ae2.me.GridConnection;
 import ae2.tile.grid.AENetworkedTile;
+import ae2.tile.networking.TileController;
 import ae2.util.SettingsFrom;
 import com.extendedae_plus.Content;
 import com.extendedae_plus.PlusConfig;
@@ -19,6 +25,8 @@ import java.util.UUID;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.Map;
+import java.util.IdentityHashMap;
+import java.util.HashSet;
 
 public class RadioTile extends AENetworkedTile {
     private UUID owner;
@@ -29,12 +37,14 @@ public class RadioTile extends AENetworkedTile {
     private String label = "";
     private int indicator = 5;
     private boolean linked;
+    private IGridConnection uplink;
+    private record Port(RadioTile tile, EnumFacing side) {}
     private final Map<EnumFacing, IManagedGridNode> faceNodes = new EnumMap<>(EnumFacing.class);
 
     public RadioTile() {
-        getMainNode().setFlags(GridFlags.CANNOT_CARRY).setIdlePowerUsage(0);
+        getMainNode().setFlags(GridFlags.DENSE_CAPACITY).setIdlePowerUsage(PlusConfig.wirelessTransceiverIdlePower);
         for (EnumFacing side : EnumFacing.values()) {
-            faceNodes.put(side, GridHelper.createManagedNode(this, (host, node) -> {})
+            faceNodes.put(side, GridHelper.createManagedNode(new Port(this, side), (port, node) -> port.tile().saveChanges())
                     .setFlags(GridFlags.DENSE_CAPACITY)
                     .setIdlePowerUsage(0)
                     .setInWorldNode(true)
@@ -53,6 +63,164 @@ public class RadioTile extends AENetworkedTile {
     }
 
     @Override
+    public EnumSet<EnumFacing> getGridConnectableSides(BlockOrientation orientation) {
+        return EnumSet.noneOf(EnumFacing.class);
+    }
+
+    // Only one port feeds the legacy master/slave network. Never bridge two wired inputs.
+    void refreshUplink() {
+        var main = getGridNode();
+        if (uplink != null && !main.getConnections().contains(uplink)) uplink = null;
+        IGridNode chosen = null;
+        for (var port : faceNodes.values()) {
+            var node = port.getNode();
+            if (node == null || node.getConnectedSides().isEmpty()) continue;
+            if (chosen == null || (!chosen.isPowered() && node.isPowered())) chosen = node;
+            if (uplink != null && uplink.getOtherSide(main) == node && node.isPowered()) return;
+        }
+        if (uplink != null) {
+            if (uplink.getOtherSide(main) == chosen) return;
+            uplink.destroy();
+            uplink = null;
+        }
+        if (chosen != null) uplink = GridHelper.createConnection(main, chosen);
+    }
+
+    boolean available(IGridNode port) {
+        return port == getGridNode() ? uplink == null && port.isPowered()
+                : port.isPowered() && !port.getConnectedSides().isEmpty();
+    }
+
+    static boolean isRadioNode(IGridNode node) {
+        return node.getOwner() instanceof RadioTile || node.getOwner() instanceof Port;
+    }
+
+    boolean isInput(IGridNode node) {
+        if (node == getGridNode()) return uplink == null;
+        return !node.getConnectedSides().isEmpty();
+    }
+
+    private static int faceCapacity(IGridNode port, IGridConnection wire) {
+        var upstream = wire.getOtherSide(port);
+        int capacity = port.getMaxChannels();
+        // A controller is a route root, not a transit node.
+        if (!(upstream.getOwner() instanceof TileController)) {
+            capacity = Math.min(capacity, upstream.getMaxChannels());
+        }
+        var pathing = port.grid().getPathingService();
+        return pathing.getControllerState() == ControllerState.NO_CONTROLLER
+                ? Math.min(capacity, pathing.channelMode().getAdHocNetworkChannels()) : capacity;
+    }
+
+    IGridNode selectPort(Map<IGridNode, Integer> reserved) {
+        IGridNode best = null;
+        int lowest = Integer.MAX_VALUE;
+        for (var face : faceNodes.values()) {
+            var port = face.getNode();
+            if (port == null || !available(port) || !port.hasGridBooted()) continue;
+            var wire = port.getInWorldConnections().get(((Port) port.getOwner()).side());
+            if (wire == null) continue;
+            int capacity = faceCapacity(port, wire);
+            int load = wire.getUsedChannels() + reserved.getOrDefault(port, 0);
+            if (load < capacity && load < lowest) {
+                best = port;
+                lowest = load;
+            }
+        }
+        var main = getGridNode();
+        if (best == null && available(main) && main.hasGridBooted()
+                && main.getUsedChannels() + reserved.getOrDefault(main, 0) < main.getMaxChannels()) return main;
+        return best;
+    }
+
+    record FaceUsage(int used, int capacity) {}
+    record Usage(int channels, int capacity, int devices, int waiting, int raw, int required, Map<EnumFacing, FaceUsage> faces) {}
+    private Usage usage = new Usage(0, 0, 0, 0, 0, 0, Map.of());
+
+    Usage usage() {
+        return usage;
+    }
+
+    // Reserve spare capacity once along each shared upstream path. Independent controller
+    // faces terminate at the controller and do not share its transit limit of zero.
+    private static int spare(IGridNode port, int free, Map<Object, Integer> allocated) {
+        if (free <= 0 || !port.isPowered() || !port.hasGridBooted()) return 0;
+        var pathing = port.grid().getPathingService();
+        if (pathing.getControllerState() == ControllerState.NO_CONTROLLER) {
+            int remaining = pathing.channelMode().getAdHocNetworkChannels() - pathing.getUsedChannels();
+            int extra = Math.max(0, Math.min(free, remaining - allocated.getOrDefault(pathing, 0)));
+            allocated.merge(pathing, extra, Integer::sum);
+            return extra;
+        }
+        if (pathing.getControllerState() != ControllerState.CONTROLLER_ONLINE) return 0;
+        var route = new HashSet<IGridNode>();
+        IGridNode current = port;
+        while (!(current.getOwner() instanceof TileController)) {
+            if (!(current instanceof GridNode node) || current.getConnections().isEmpty()
+                    || !(node.getControllerRoute() instanceof GridConnection edge)
+                    || edge.getControllerRoute() == current || !route.add(current)) return 0;
+            free = Math.min(free, current.getMaxChannels() - current.getUsedChannels()
+                    - allocated.getOrDefault(current, 0));
+            if (free <= 0) return 0;
+            current = edge.getControllerRoute();
+        }
+        for (var hop : route) allocated.merge(hop, free, Integer::sum);
+        return free;
+    }
+
+    Usage probeUsage() {
+        updateUsage(usage.waiting());
+        return usage;
+    }
+
+    void updateUsage(int waiting) {
+        int devices = 0, raw = 0, required = 0;
+        var faces = new EnumMap<EnumFacing, FaceUsage>(EnumFacing.class);
+        var allocated = new IdentityHashMap<Object, Integer>();
+        int used = 0;
+        long capacity = 0;
+        boolean infinite = false;
+        for (var entry : faceNodes.entrySet()) {
+            var port = entry.getValue().getNode();
+            if (port == null) continue;
+            var wire = port.getInWorldConnections().get(entry.getKey());
+            var traffic = AutoLinks.traffic(this, port);
+            devices += traffic.devices();
+            raw += traffic.raw();
+            required += traffic.required();
+            int load = traffic.used();
+            if (wire == null) {
+                used += load;
+                continue;
+            }
+            int limit = faceCapacity(port, wire);
+            if (port.grid().getPathingService().getControllerState() == ControllerState.CONTROLLER_ONLINE) {
+                load = wire.getUsedChannels();
+            }
+            faces.put(entry.getKey(), new FaceUsage(load, limit));
+            used += load;
+            if (limit == Integer.MAX_VALUE) infinite = true;
+            else capacity += load + spare(port, limit - load, allocated);
+        }
+        var main = getGridNode();
+        if (main != null) {
+            var traffic = AutoLinks.traffic(this, main);
+            devices += traffic.devices();
+            raw += traffic.raw();
+            required += traffic.required();
+            if (uplink == null && main.isPowered()) {
+                int load = traffic.used();
+                used += load;
+                int limit = main.getMaxChannels();
+                if (limit == Integer.MAX_VALUE) infinite = true;
+                else capacity += load + spare(main, limit - load, allocated);
+            }
+        }
+        usage = new Usage(used, infinite ? Integer.MAX_VALUE : (int) Math.min(capacity, Integer.MAX_VALUE),
+                devices, waiting, raw, required, faces);
+    }
+
+    @Override
     public IGridNode getGridNode(EnumFacing side) {
         IManagedGridNode node = side == null ? getMainNode() : faceNodes.get(side);
         return node == null ? null : node.getNode();
@@ -66,12 +234,14 @@ public class RadioTile extends AENetworkedTile {
 
     @Override
     public void onChunkUnloaded() {
+        uplink = null;
         for (IManagedGridNode node : faceNodes.values()) node.destroy();
         super.onChunkUnloaded();
     }
 
     @Override
     public void setRemoved() {
+        uplink = null;
         for (IManagedGridNode node : faceNodes.values()) node.destroy();
         super.setRemoved();
     }
@@ -84,6 +254,7 @@ public class RadioTile extends AENetworkedTile {
     @Override
     public void setOwner(EntityPlayer player) {
         getMainNode().setOwningPlayer(player);
+        for (var port : faceNodes.values()) port.setOwningPlayer(player);
         owner = player.getUniqueID();
         saveChanges();
     }
@@ -98,8 +269,12 @@ public class RadioTile extends AENetworkedTile {
         return Labels.namespace(world, group());
     }
 
+    boolean accepts(UUID player) {
+        return owner == null || owner.equals(player) || NetworkOwners.group(player).equals(group());
+    }
+
     boolean mayConfigure(EntityPlayer player) {
-        return owner == null || player.getUniqueID().equals(owner) || NetworkOwners.group(player.getUniqueID()).equals(group())
+        return accepts(player.getUniqueID())
                 || player.canUseCommand(2, "extendedae_plus");
     }
 
@@ -130,7 +305,7 @@ public class RadioTile extends AENetworkedTile {
     void setLinkState(boolean value) {
         linked = value;
         var node = getGridNode();
-        int next = node != null && node.isActive() ? Math.min(4, node.getUsedChannels() / 8) : 5;
+        int next = node != null && node.isActive() ? Math.min(4, usage().channels() / 8) : 5;
         if (isLabeled()) {
             next = linked && next != 5 ? 0 : 5;
         }

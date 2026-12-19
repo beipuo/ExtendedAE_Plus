@@ -9,6 +9,7 @@ import com.extendedae_plus.provider.MirrorTile;
 import com.extendedae_plus.storage.TagInterfaceTile;
 import com.extendedae_plus.storage.InfinityCell;
 import com.extendedae_plus.wireless.LabeledRadioTile;
+import com.extendedae_plus.wireless.ChannelCard;
 import com.extendedae_plus.wireless.RadioBlock;
 import com.extendedae_plus.wireless.RadioTile;
 import net.minecraft.block.Block;
@@ -48,7 +49,7 @@ public final class Content {
     public static final Block TAG_INTERFACE = block("tag_inventory_me_interface", new DeviceBlock<>(TagInterfaceTile.class));
     public static final Block RADIO = block("wireless_transceiver", new RadioBlock<>(RadioTile.class));
     public static final Block LABELED_RADIO = block("labeled_wireless_transceiver", new RadioBlock<>(LabeledRadioTile.class));
-    public static final Item CHANNEL_CARD = item("channel_card", new Item());
+    public static final Item CHANNEL_CARD = item("channel_card", new ChannelCard());
     public static final Block MIRROR = block("mirror_pattern_provider", new MirrorBlock());
     public static final Block CONTROLLER = block("network_pattern_controller", new DeviceBlock.NonFull<>(ControllerTile.class, net.minecraft.util.BlockRenderLayer.CUTOUT));
     public static final Item BINDING_TOOL = item("mirror_pattern_binding_tool", new BindingTool());
