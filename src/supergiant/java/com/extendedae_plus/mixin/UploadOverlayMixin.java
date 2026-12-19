@@ -15,6 +15,7 @@ import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.inventory.Container;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentTranslation;
 import org.spongepowered.asm.mixin.Final;
@@ -52,6 +53,10 @@ public abstract class UploadOverlayMixin {
         if (endpoint instanceof UploadPreferences.Menu) searchField.resize(78, 12);
     }
 
+    @Unique
+    private static final ResourceLocation EAEP$UPLOAD_BUTTONS =
+            new ResourceLocation("extendedae_plus", "自动上传和分组按钮.png");
+
     @Inject(method = "drawAbsoluteLayer", at = @At("RETURN"))
     private void eaep$draw(Rectangle area, Point mouse, CallbackInfo ci) {
         if (!visible || !searchField.getVisible() || !(endpoint instanceof UploadPreferences.Menu prefs)) return;
@@ -62,9 +67,9 @@ public abstract class UploadOverlayMixin {
             int x = origin.x() + 83 + 14 * i, y = origin.y() + 5;
             boolean active = i == 0 ? prefs.eaep$grouped() : prefs.eaep$auto();
             boolean hover = mouse.x() >= x && mouse.y() >= y && mouse.x() < x + 12 && mouse.y() < y + 13;
-            Gui.drawRect(x, y, x + 12, y + 13, hover ? 0xffdad6ed : 0xff888597);
-            Gui.drawRect(x + 1, y + 1, x + 11, y + 12, active ? 0xff395e50 : 0xff555562);
-            Minecraft.getMinecraft().fontRenderer.drawString(i == 0 ? "G" : "A", x + 3, y + 3, active ? 0xffabffcb : 0xffeeeeee);
+            Minecraft.getMinecraft().getTextureManager().bindTexture(EAEP$UPLOAD_BUTTONS);
+            Gui.drawModalRectWithCustomSizedTexture(x, y, hover ? 19 : 3, 34, 12, 13, 256, 256);
+            Gui.drawModalRectWithCustomSizedTexture(x, y, active ? 19 : 3, i == 0 ? 4 : 19, 12, 13, 256, 256);
         }
         GlStateManager.popMatrix();
     }
@@ -110,3 +115,4 @@ public abstract class UploadOverlayMixin {
         }
     }
 }
+

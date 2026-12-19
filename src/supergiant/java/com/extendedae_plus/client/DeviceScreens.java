@@ -91,6 +91,15 @@ public final class DeviceScreens {
             }
         }
 
+        private boolean isEmptyUpgradeSlot(int mouseX, int mouseY) {
+            for (int i = 0; i < menu.upgradeSlots; i++) {
+                var slot = menu.getSlot(2 + i);
+                if (!slot.getHasStack() && mouseX >= guiLeft + slot.xPos && mouseX < guiLeft + slot.xPos + 16
+                        && mouseY >= guiTop + slot.yPos && mouseY < guiTop + slot.yPos + 16) return true;
+            }
+            return false;
+        }
+
         @Override
         protected void refresh(NBTTagCompound data) {
             boolean exporting = data.getBoolean("auto");
@@ -173,3 +182,4 @@ public final class DeviceScreens {
         }
     }
 }
+

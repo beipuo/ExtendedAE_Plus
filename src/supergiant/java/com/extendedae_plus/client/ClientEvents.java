@@ -44,9 +44,6 @@ public final class ClientEvents {
 
     @SubscribeEvent
     public static void registerModels(ModelRegistryEvent event) {
-        for (var part : Content.MATRIX_PARTS.values()) {
-            ModelLoader.setCustomStateMapper(part, new net.minecraft.client.renderer.block.statemap.StateMap.Builder()
-        }
         for (Item item : Content.ITEMS) {
             ModelLoader.setCustomModelResourceLocation(item, 0, new ModelResourceLocation(item.getRegistryName(), "inventory"));
         }
@@ -95,3 +92,4 @@ public final class ClientEvents {
         event.setCanceled(true);
     }
 }
+

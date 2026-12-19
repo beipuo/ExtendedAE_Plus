@@ -29,7 +29,6 @@ public final class PlusProbeIntegration implements TopIntegration, IProbeInfoPro
         if (world.isRemote || !world.isBlockLoaded(hit.getPos())) return;
         switch (world.getTileEntity(hit.getPos())) {
             case RadioTile radio -> addRadioInfo(info, radio);
-            }
             case CutterTile cutter when cutter.getProgressPercent() > 0 ->
                 info.progress(cutter.getProgressPercent(), 100);
             case null, default -> { }
@@ -55,3 +54,4 @@ public final class PlusProbeIntegration implements TopIntegration, IProbeInfoPro
         info.text(new TextComponentTranslation("extendedae_plus.probe." + key, values));
     }
 }
+
