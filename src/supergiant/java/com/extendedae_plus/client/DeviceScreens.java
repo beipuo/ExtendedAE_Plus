@@ -124,14 +124,16 @@ public final class DeviceScreens {
             int height = menu.state().getInteger("progress") * 18 / 200;
             drawTexturedModalRect(guiLeft + 131, guiTop + 54 - height, 176, 18 - height, 6, height);
             var upgrades = UPGRADES;
-            int panelX = guiLeft + 177;
+            int panelX = guiLeft + 178;
             int panelY = guiTop;
-            upgrades.copy().src(0, 0, 29, 23).dest(panelX, panelY + 1).blit();
-            for (int i = 1; i < menu.upgradeSlots - 1; i++) {
-                upgrades.copy().src(0, 5, 29, 18).dest(panelX, panelY + 6 + 18 * i).blit();
+            for (int i = 0; i < menu.upgradeSlots; i++) {
+                boolean top = i == 0;
+                boolean bottom = i == menu.upgradeSlots - 1;
+                int sourceY = top ? 0 : 5;
+                int sourceHeight = 18 + (top ? 5 : 0) + (bottom ? 7 : 0);
+                int destinationY = panelY + (top ? 1 : 6) + 18 * i;
+                upgrades.copy().src(0, sourceY, 27, sourceHeight).dest(panelX, destinationY).blit();
             }
-            upgrades.copy().src(0, 5, 29, 25)
-                    .dest(panelX, panelY + 6 + 18 * (menu.upgradeSlots - 1)).blit();
             layoutToolbar();
             toolbar.drawBackgroundLayer(new java.awt.Rectangle(0, 0, width, height), new ae2.client.Point(mouseX, mouseY));
         }
