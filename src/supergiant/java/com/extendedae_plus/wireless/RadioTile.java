@@ -120,8 +120,8 @@ public class RadioTile extends AENetworkedTile {
             if (current.getOwner() instanceof TileController) return true;
             if (!(current instanceof GridNode node) || node.getControllerRoute() == null) return false;
             var route = node.getControllerRoute();
-            if (route == origin) return false;
-            current = route;
+            if (route == origin || !(route instanceof IGridNode next)) return false;
+            current = next;
         }
         return false;
     }
