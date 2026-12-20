@@ -24,8 +24,8 @@ public final class ControllerTile extends AENetworkedTile {
         var grid = getMainNode().getGrid();
         if (grid == null || !getMainNode().isActive()) return Set.of();
         var result = new HashSet<PatternProviderLogic>();
-        for (var node : grid.getNodes()) {
-            if (node.getOwner() instanceof PatternProviderLogicHost host && !host.isReadOnly()) {
+        for (var host : grid.getMachinesAssignableTo(PatternProviderLogicHost.class)) {
+            if (!host.isReadOnly()) {
                 result.add(host.getLogic());
             }
         }

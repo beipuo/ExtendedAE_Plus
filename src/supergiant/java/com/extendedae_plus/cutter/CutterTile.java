@@ -1,6 +1,15 @@
 package com.extendedae_plus.cutter;
 
+import ae2.api.AECapabilities;
 import ae2.api.config.Actionable;
+import ae2.api.crafting.IPatternDetails;
+import ae2.api.implementations.blockentities.ICraftingMachine;
+import ae2.api.implementations.blockentities.IPatternProviderBatchTarget;
+import ae2.api.implementations.blockentities.PatternContainerGroup;
+import ae2.api.stacks.AEItemKey;
+import ae2.api.stacks.KeyCounter;
+import ae2.text.TextComponentItemStack;
+import net.minecraftforge.common.capabilities.Capability;
 import ae2.api.config.PowerMultiplier;
 import ae2.api.config.Settings;
 import ae2.api.config.YesNo;
@@ -36,7 +45,8 @@ import net.minecraftforge.items.ItemHandlerHelper;
 import java.util.EnumSet;
 import java.util.List;
 
-public class CutterTile extends AENetworkedPoweredTile implements IGridTickable, IUpgradeableObject, IConfigurableObject, ae2.helpers.IOutputSideConfigHost {
+public class CutterTile extends AENetworkedPoweredTile implements IGridTickable, IUpgradeableObject, IConfigurableObject,
+        ae2.helpers.IOutputSideConfigHost, ICraftingMachine, IPatternProviderBatchTarget {
     static final int DURATION = 200;
     private final AppEngInternalInventory input = new AppEngInternalInventory(this, 1, 64);
     private final AppEngInternalInventory output = new AppEngInternalInventory(this, 1, 64);
@@ -78,6 +88,86 @@ public class CutterTile extends AENetworkedPoweredTile implements IGridTickable,
         setInternalMaxPower(20000);
         setPowerSides(getGridConnectableSides(getOrientation()));
         getMainNode().setIdlePowerUsage(0).addService(IGridTickable.class, this);
+    }
+
+    @Override
+    public boolean hasCapability(Capability<?> capability, EnumFacing side) {
+        return capability == AECapabilities.CRAFTING_MACHINE || capability == AECapabilities.PATTERN_PROVIDER_BATCH_TARGET
+                || super.hasCapability(capability, side);
+    }
+
+    @Override
+    public <T> T getCapability(Capability<T> capability, EnumFacing side) {
+        if (capability == AECapabilities.CRAFTING_MACHINE) return AECapabilities.CRAFTING_MACHINE.cast(this);
+        if (capability == AECapabilities.PATTERN_PROVIDER_BATCH_TARGET) return AECapabilities.PATTERN_PROVIDER_BATCH_TARGET.cast(this);
+        return super.getCapability(capability, side);
+    }
+
+    @Override
+    public PatternContainerGroup getCraftingMachineInfo() {
+        var stack = getItemFromTile();
+        return new PatternContainerGroup(AEItemKey.of(stack), TextComponentItemStack.of(stack), List.of());
+    }
+
+    @Override
+    public boolean acceptsPlans() {
+        return !isInvalid();
+    }
+
+    // The single input slot owns the entire accepted batch. Processing parallelism
+    // and output backpressure are handled separately by tickingRequest.
+    private ItemStack offeredBatch(IPatternDetails pattern, KeyCounter[] inputs, int copies) {
+        if (copies <= 0 || isInvalid() || !pattern.supportsPushInputsToExternalInventory()
+                || pattern.getInputs().length != 1
+                || inputs.length != 1 || inputs[0].size() != 1 || pattern.getOutputs().size() != 1) return ItemStack.EMPTY;
+        var entry = inputs[0].getFirstEntry();
+        if (entry == null || !(entry.getKey() instanceof AEItemKey key)) return ItemStack.EMPTY;
+        long count = entry.getLongValue();
+        if (count <= 0 || count > Math.min(input.getSlotLimit(0), key.getMaxStackSize())
+                || count % copies != 0) return ItemStack.EMPTY;
+        var slot = pattern.getInputs()[0];
+        if (!slot.isValid(key, world) || slot.getMultiplier() <= 0) return ItemStack.EMPTY;
+        long perCopy = count / copies;
+        if (perCopy % slot.getMultiplier() != 0) return ItemStack.EMPTY;
+        boolean validAmount = false;
+        for (var variant : slot.possibleInputs()) {
+            if (variant.amount() == perCopy / slot.getMultiplier()) {
+                validAmount = true;
+                break;
+            }
+        }
+        if (!validAmount) return ItemStack.EMPTY;
+        var offered = key.toStack((int) count);
+        var recipe = CuttingRecipes.find(offered);
+        if (recipe == null || count / copies % recipe.amount() != 0) return ItemStack.EMPTY;
+        var result = pattern.getPrimaryOutput();
+        if (!result.what().equals(AEItemKey.of(recipe.output()))
+                || result.amount() != count / copies / recipe.amount() * recipe.output().getCount()) return ItemStack.EMPTY;
+        return offered;
+    }
+
+    @Override
+    public int getMaxPatternPushMultiplier(IPatternDetails pattern, KeyCounter[] inputs, int limit, EnumFacing side) {
+        if (limit <= 0) return 0;
+        var unit = offeredBatch(pattern, inputs, 1);
+        if (unit.isEmpty()) return 0;
+        var stored = input.getStackInSlot(0);
+        if (!stored.isEmpty() && !ItemHandlerHelper.canItemStacksStack(stored, unit)) return 0;
+        int room = Math.min(input.getSlotLimit(0), unit.getMaxStackSize()) - stored.getCount();
+        return Math.clamp(room / unit.getCount(), 0, limit);
+    }
+
+    @Override
+    public boolean pushPattern(IPatternDetails pattern, KeyCounter[] inputs, int copies, EnumFacing side) {
+        var total = offeredBatch(pattern, inputs, copies);
+        if (total.isEmpty()) return false;
+        var stored = input.getStackInSlot(0);
+        if (!stored.isEmpty() && !ItemHandlerHelper.canItemStacksStack(stored, total)) return false;
+        if (!input.insertItem(0, total, true).isEmpty()) return false;
+        // Recheck the full delivery before one write. Never return false after
+        // inserting a partial stack: the CPU would reclaim the entire batch.
+        input.insertItem(0, total, false);
+        return true;
     }
 
     private int getParallelLimit() {
@@ -136,7 +226,7 @@ public class CutterTile extends AENetworkedPoweredTile implements IGridTickable,
 
     @Override
     public TickRateModulation tickingRequest(IGridNode node, int elapsed) {
-        if (isAutoExportEnabled() && !output.getStackInSlot(0).isEmpty()) {
+        if (canConfigureOutputSides() && !output.getStackInSlot(0).isEmpty()) {
             exportOutput();
         }
         ItemStack source = input.getStackInSlot(0);
@@ -149,7 +239,7 @@ public class CutterTile extends AENetworkedPoweredTile implements IGridTickable,
         }
         if (possible == 0) {
             setWorking(false);
-            return isAutoExportEnabled() && !output.getStackInSlot(0).isEmpty() ? TickRateModulation.SLOWER : TickRateModulation.SLEEP;
+            return canConfigureOutputSides() && !output.getStackInSlot(0).isEmpty() ? TickRateModulation.SLOWER : TickRateModulation.SLEEP;
         }
         if (batch == 0) {
             batch = possible;
@@ -263,7 +353,8 @@ public class CutterTile extends AENetworkedPoweredTile implements IGridTickable,
         return config;
     }
 
-    boolean isAutoExportEnabled() {
+    @Override
+    public boolean canConfigureOutputSides() {
         return config.getSetting(Settings.AUTO_EXPORT) == YesNo.YES;
     }
 
@@ -272,7 +363,7 @@ public class CutterTile extends AENetworkedPoweredTile implements IGridTickable,
     }
 
     void describe(NBTTagCompound tag) {
-        tag.setBoolean("auto", isAutoExportEnabled());
+        tag.setBoolean("auto", canConfigureOutputSides());
         tag.setInteger("sides", sides);
         tag.setInteger("progress", progress);
         tag.setInteger("parallel", batch);
@@ -348,7 +439,7 @@ public class CutterTile extends AENetworkedPoweredTile implements IGridTickable,
     public void exportSettings(SettingsFrom mode, NBTTagCompound tag) {
         super.exportSettings(mode, tag);
         if (mode == SettingsFrom.MEMORY_CARD) {
-            tag.setBoolean("auto", isAutoExportEnabled());
+            tag.setBoolean("auto", canConfigureOutputSides());
             tag.setInteger("sides", sides);
         }
     }

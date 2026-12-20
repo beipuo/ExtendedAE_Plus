@@ -1,6 +1,8 @@
 package com.extendedae_plus.client;
 
 import ae2.client.gui.me.common.GuiMEStorage;
+import ae2.client.gui.me.common.RepoSlot;
+import ae2.integration.modules.bogosorter.InventoryBogoSortModule;
 import ae2.api.client.StorageCellModels;
 import ae2.client.gui.me.patternaccess.AbstractPatternAccessTerm;
 import ae2.client.gui.widgets.ITextFieldGui;
@@ -26,6 +28,7 @@ import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
 
 @Mod.EventBusSubscriber(modid = ExtendedAEPlus.ID, value = Side.CLIENT)
 public final class ClientEvents {
@@ -33,6 +36,19 @@ public final class ClientEvents {
             KeyConflictContext.GUI, Keyboard.KEY_F, "key.categories.extendedae_plus");
 
     private ClientEvents() {}
+
+    // AE2S guards Ctrl/Space + left click. Cover the other BogoSorter
+    // transfer shortcuts without intercepting real inventory slots.
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void guardVirtualSlots(GuiScreenEvent.MouseInputEvent.Pre event) {
+        if (!(event.getGui() instanceof GuiMEStorage<?> gui) || !Mouse.getEventButtonState()
+                || !InventoryBogoSortModule.isLoaded()) return;
+        int button = Mouse.getEventButton();
+        if (!(button == 0 && GuiScreen.isAltKeyDown() || button == 1 && GuiScreen.isCtrlKeyDown())) return;
+        if (gui.getSlotUnderMouse() instanceof RepoSlot && gui.handleBogoSorterGuardedClick(button)) {
+            event.setCanceled(true);
+        }
+    }
 
     @SubscribeEvent
     public static void registerModels(ModelRegistryEvent event) {

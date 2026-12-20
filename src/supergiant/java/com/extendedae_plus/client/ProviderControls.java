@@ -5,7 +5,6 @@ import ae2.client.gui.style.Blitter;
 import ae2.container.implementations.ContainerPatternProvider;
 import ae2.client.gui.widgets.DynamicIconButton;
 import com.extendedae_plus.ExtendedAEPlus;
-import com.extendedae_plus.menu.MenuNetwork;
 import com.extendedae_plus.provider.BatchSettings;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiButton;
@@ -13,7 +12,6 @@ import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiTextField;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.resources.I18n;
-import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraftforge.client.event.GuiOpenEvent;
 import net.minecraftforge.client.event.GuiScreenEvent;
@@ -55,7 +53,6 @@ public final class ProviderControls {
     }
 
     static void drawBatchIcon(boolean enabled, int x, int y, int size, int depth) {
-        // This port uses the legacy batch limit, without machine-aware dispatch.
         Blitter.texture(ExtendedAEPlus.id("textures/gui/smart_doubling_modes.png"), 48, 16)
                 .src(enabled ? 32 : 0, 0, 16, 16).dest(x, y, size, size).zOffset(depth).blit();
     }
@@ -81,7 +78,7 @@ public final class ProviderControls {
                 () -> {
                     var client = Minecraft.getMinecraft();
                     if (client.player != null && client.player.openContainer instanceof ContainerPatternProvider menu) {
-                        MenuNetwork.send(menu, 0, new NBTTagCompound());
+                        ((BatchSettings.View) menu).eaep$toggle();
                     }
                 }) {
             @Override
@@ -114,9 +111,9 @@ public final class ProviderControls {
 
     private void submit() {
         if (limit.getText().isEmpty()) return;
-        var data = new NBTTagCompound();
-        data.setInteger("limit", Integer.parseInt(limit.getText()));
-        MenuNetwork.send(menu, 1, data);
+        if (Minecraft.getMinecraft().player != null && Minecraft.getMinecraft().player.openContainer == menu) {
+            ((BatchSettings.View) menu).eaep$setLimit(Integer.parseInt(limit.getText()));
+        }
         editor = null;
     }
 

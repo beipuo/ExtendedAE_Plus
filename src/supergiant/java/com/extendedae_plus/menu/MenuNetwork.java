@@ -1,8 +1,6 @@
 package com.extendedae_plus.menu;
 
-import ae2.container.implementations.ContainerPatternProvider;
 import com.extendedae_plus.ExtendedAEPlus;
-import com.extendedae_plus.provider.BatchSettings;
 import com.extendedae_plus.upload.UploadPreferences;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.client.Minecraft;
@@ -55,15 +53,6 @@ public final class MenuNetwork {
             } else if (open instanceof UploadPreferences.Menu menu) {
                 menu.eaep$change(message.action, message.data);
                 open.detectAndSendChanges();
-            } else if (open instanceof ContainerPatternProvider menu && menu.getPlayer() == player && !menu.getHost().isReadOnly()) {
-                var logic = menu.getLogic();
-                var old = BatchSettings.get(logic);
-                if (message.action == 0) {
-                    new BatchSettings(!old.enabled(), old.inputLimit()).apply(logic);
-                } else if (message.action == 1 && message.data.hasKey("limit", 3) && message.data.getInteger("limit") >= 0) {
-                    new BatchSettings(old.enabled(), message.data.getInteger("limit")).apply(logic);
-                }
-                menu.detectAndSendChanges();
             }
         });
         return null;
