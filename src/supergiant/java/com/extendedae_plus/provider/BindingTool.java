@@ -1,6 +1,7 @@
 package com.extendedae_plus.provider;
 
 import ae2.api.parts.IPartHost;
+import ae2.core.gui.locator.PartLocator;
 import ae2.helpers.patternprovider.PatternProviderLogicHost;
 import net.minecraft.client.util.ITooltipFlag;
 import net.minecraft.entity.player.EntityPlayer;
@@ -58,11 +59,12 @@ public final class BindingTool extends Item {
         EnumFacing side = null;
         if (tile instanceof IPartHost cable) {
             var hit = cable.selectPartLocal(new Vec3d(x, y, z));
-            if (!(hit.part() instanceof PatternProviderLogicHost) || hit.side() == null) return EnumActionResult.PASS;
+            if (!(hit.part() instanceof PatternProviderLogicHost host) || host.isReadOnly()
+                    || !new PartLocator(pos, hit.side()).stillHosts(player, hit.part())) return EnumActionResult.PASS;
             side = hit.side();
-        } else if (!(tile instanceof PatternProviderLogicHost)) return EnumActionResult.PASS;
+        } else if (!(tile instanceof PatternProviderLogicHost host) || host.isReadOnly()) return EnumActionResult.PASS;
         if (!world.isRemote) {
-            var selected = new MasterLocation(player.dimension, pos, side);
+            var selected = new MasterLocation(player.dimension, pos, side, tile instanceof IPartHost);
             var data = stack.getOrCreateSubCompound(DATA);
             selected.write(data, "master");
             data.removeTag("corner");

@@ -1,6 +1,6 @@
 # ExtendedAE_Plus_Supergiant
 
-本分支适用于 Minecraft 1.12.2、Cleanroom 和 AE2 Supergiant 1.2.5。原版功能说明仅供参考，本分支不包含超级装配矩阵。
+本分支适用于 Minecraft 1.12.2、Cleanroom 和 AE2 Supergiant 1.2.6。原版功能说明仅供参考，本分支不包含超级装配矩阵。
 
 ExtendedAE Plus 是一个面向 Applied Energistics 2 与 ExtendedAE 的功能增强附属模组，专注于样板（Pattern）相关的效率与易用性提升。
 

@@ -1,6 +1,9 @@
 package com.extendedae_plus.client;
 
 import ae2.api.config.ActionItems;
+import ae2.container.GuiIds;
+import ae2.core.network.InitNetwork;
+import ae2.core.network.serverbound.SwitchGuisPacket;
 import ae2.api.config.Settings;
 import ae2.api.config.YesNo;
 import ae2.client.gui.implementations.GuiUpgradeable;
@@ -26,7 +29,8 @@ final class CutterScreen extends GuiUpgradeable<CutterMenu> {
         progressBar = new ProgressBar(menu, style.getImage("progressBar"), ProgressBar.Direction.VERTICAL);
         widgets.add("progressBar", progressBar);
         autoExport = addToLeftToolbar(new ServerSettingToggleButton<>(Settings.AUTO_EXPORT, YesNo.NO));
-        outputSides = addToLeftToolbar(new ActionButton(ActionItems.OUTPUT_SIDES, menu::openOutputSides));
+        outputSides = addToLeftToolbar(new ActionButton(ActionItems.OUTPUT_SIDES, () ->
+                InitNetwork.sendToServer(SwitchGuisPacket.openSubGui(GuiIds.GuiKey.OUTPUT_SIDES))));
         outputSides.setVisibility(false);
     }
 

@@ -2,7 +2,9 @@ package com.extendedae_plus.provider;
 
 import ae2.api.crafting.IPatternDetails;
 import ae2.api.networking.IGrid;
+import ae2.api.stacks.KeyCounter;
 import ae2.helpers.patternprovider.PatternProviderLogic;
+import ae2.helpers.patternprovider.PseudoPatternDetails;
 import ae2.me.service.CraftingService;
 import com.extendedae_plus.PlusConfig;
 import net.minecraft.nbt.NBTTagCompound;
@@ -12,6 +14,8 @@ public record BatchSettings(boolean enabled, int inputLimit) {
 
     public interface View {
         BatchSettings eaep$settings();
+        void eaep$toggle();
+        void eaep$setLimit(int limit);
     }
 
     public interface Host {
@@ -52,7 +56,9 @@ public record BatchSettings(boolean enabled, int inputLimit) {
         return new BatchSettings(settings.getBoolean("enabled"), settings.getInteger("inputLimit"));
     }
 
-    public int limit(IGrid grid, IPatternDetails pattern, int requested) {
+    // The per-provider cap is also checked at commit. Round-robin division
+    // belongs to scheduling only: a probe can be followed by a smaller push.
+    public int cap(IPatternDetails pattern, int requested) {
         if (requested <= 1) return requested;
         if (!enabled) return 1;
         int max = requested;
@@ -65,12 +71,46 @@ public record BatchSettings(boolean enabled, int inputLimit) {
                     max = (int) Math.min(max, Math.max(1, operations));
                 }
             }
-        } else if (PlusConfig.smartScalingMaxMultiplier > 0) {
-            max = Math.min(max, PlusConfig.smartScalingMaxMultiplier);
+        } else {
+            return scalingLimit(requested);
         }
+        return max;
+    }
+
+    // 1.2.6 previews one copy but delivers totals. Size the selected keys,
+    // not every unused alternative in the pattern. Always permit one recipe.
+    public int selectedLimit(KeyCounter[] inputs, int copies, int requested) {
+        if (requested <= 1) return requested;
+        if (!enabled) return 1;
+        if (inputLimit == 0) return scalingLimit(requested);
+        int max = requested;
+        for (var input : inputs) {
+            for (var entry : input) {
+                long total = entry.getLongValue();
+                if (total <= 0) continue;
+                long perCopy = 1 + (total - 1) / copies;
+                long units = (long) inputLimit * Math.max(1, entry.getKey().getAmountPerUnit());
+                max = (int) Math.min(max, Math.max(1, units / perCopy));
+            }
+        }
+        return max;
+    }
+
+    private int scalingLimit(int requested) {
+        return PlusConfig.smartScalingMaxMultiplier > 0
+                ? Math.min(requested, PlusConfig.smartScalingMaxMultiplier) : requested;
+    }
+
+    public int limit(IGrid grid, IPatternDetails pattern, int requested, boolean selecting) {
+        int max = selecting && inputLimit > 0 && enabled ? requested : cap(pattern, requested);
         if (max > 1 && PlusConfig.providerRoundRobinEnable && grid != null
                 && grid.getCraftingService() instanceof CraftingService service) {
-            int providers = service.getProvidersSnapshot(pattern).size();
+            int providers = 0;
+            for (var provider : service.getProvidersSnapshot(PseudoPatternDetails.unwrap(pattern))) {
+                if (provider instanceof PatternProviderLogic logic ? logic.canAccept(pattern) : !provider.isBusy()) {
+                    providers++;
+                }
+            }
             if (providers > 1) max = Math.min(max, 1 + (requested - 1) / providers);
         }
         return max;
