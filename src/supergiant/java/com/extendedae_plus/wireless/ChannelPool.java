@@ -111,7 +111,7 @@ final class ChannelPool {
     }
 
     private record Branch(RadioTile radio, IGridNode root, boolean wired, int demand,
-                          List<IGridNode> bindings, List<IGridNode> consumers) {}
+                          List<IGridNode> consumers) {}
 
     private static final class Load {
         int wired;
@@ -129,7 +129,7 @@ final class ChannelPool {
         var visited = Collections.newSetFromMap(new IdentityHashMap<IGridNode, Boolean>());
         Set<IGridConnection> managed = Collections.newSetFromMap(new IdentityHashMap<>());
         LINKS.values().forEach(link -> managed.add(link.edge));
-        // Prefer physical outputs over a card on the same downstream network.
+        // Inspect wired components first so their output port is a known entry point.
         // A radio's main node is only a powered endpoint, never a transit hop.
         radios.sort(Comparator.comparing(RadioTile::id));
         for (var radio : radios) {
@@ -142,13 +142,13 @@ final class ChannelPool {
                 var port = radio.getGridNode(side);
                 var edge = wire(port, side);
                 if (edge == null || edge.getOtherSide(port).getOwner() instanceof TileController) continue;
-                pool.collect(radio, port, true, bindings, visited, managed);
+                pool.collect(radio, port, true, bindings, pools, visited, managed);
             }
         }
         bindings.forEach((node, target) -> {
             var pool = pools.get(target.radio());
             if (target.allowed() && pool != null) {
-                pool.collect(target.radio(), node, false, bindings, visited, managed);
+                pool.collect(target.radio(), node, false, bindings, pools, visited, managed);
             }
         });
         for (var radio : radios) {
@@ -180,14 +180,14 @@ final class ChannelPool {
     // Treat our old links as cut while inspecting the physical graph. This permits
     // retuning without traversing the upstream ME grid or counting a loop twice.
     private void collect(RadioTile radio, IGridNode root, boolean wired,
-                         Map<IGridNode, AutoLinks.Target> bindings, Set<IGridNode> visited,
-                         Set<IGridConnection> managed) {
+                         Map<IGridNode, AutoLinks.Target> bindings, Map<RadioTile, ChannelPool> pools,
+                         Set<IGridNode> visited, Set<IGridConnection> managed) {
         if (visited.contains(root)) return;
         var connections = root.getConnections();
         if (!wired && (connections.isEmpty() || (connections.size() == 1 && managed.contains(connections.getFirst())))) {
             visited.add(root);
             boolean consumes = root.hasFlag(GridFlags.REQUIRE_CHANNEL);
-            branches.add(new Branch(radio, root, false, consumes ? 1 : 0, List.of(root),
+            branches.add(new Branch(radio, root, false, consumes ? 1 : 0,
                     consumes ? List.of(root) : List.of()));
             return;
         }
@@ -214,7 +214,7 @@ final class ChannelPool {
                 continue;
             }
             var target = bindings.get(node);
-            if (target != null && target.allowed() && target.radio() == radio) members.add(node);
+            if (target != null && target.allowed() && pools.get(target.radio()) == this) members.add(node);
             if (node.hasFlag(GridFlags.REQUIRE_CHANNEL) && !grouped.contains(node)) {
                 consumers.add(node);
                 if (node.hasFlag(GridFlags.MULTIBLOCK)) {
@@ -231,10 +231,40 @@ final class ChannelPool {
         }
 
         if (!isolated) return;
-        // A narrow cable can only request its own capacity. AE still decides
-        // which devices actually get channels, including compressed channels.
+        // Visited deduplicates the physical scan, not the wireless uplinks.
+        // Give every eligible card its own route. Count downstream demand once
+        // at the nearest entry, leaving actual channel assignment to AE2.
+        if (members.size() == (wired ? 0 : 1)) {
+            addBranch(radio, root, wired, limit, consumers);
+            return;
+        }
+
+        var entries = new LinkedHashMap<IGridNode, List<IGridNode>>();
+        if (wired) entries.put(root, new ArrayList<>());
+        for (var member : members) entries.put(member, new ArrayList<>());
+        var nearest = new IdentityHashMap<IGridNode, IGridNode>();
+        for (var entry : entries.keySet()) {
+            nearest.put(entry, entry);
+            queue.addLast(entry);
+        }
+        while (!queue.isEmpty()) {
+            var node = queue.removeFirst();
+            for (var edge : node.getConnections()) {
+                if (managed.contains(edge)) continue;
+                var other = edge.getOtherSide(node);
+                if (nearest.putIfAbsent(other, nearest.get(node)) == null) queue.addLast(other);
+            }
+        }
+        for (var consumer : consumers) entries.get(nearest.get(consumer)).add(consumer);
+        if (wired) addBranch(radio, root, true, limit, entries.get(root));
+        for (var member : members) {
+            addBranch(bindings.get(member).radio(), member, false, member.getMaxChannels(), entries.get(member));
+        }
+    }
+
+    private void addBranch(RadioTile radio, IGridNode root, boolean wired, int limit, List<IGridNode> consumers) {
         int demand = limit > 0 ? Math.min(limit, consumers.size()) : consumers.size();
-        branches.add(new Branch(radio, root, wired, demand, members, consumers));
+        branches.add(new Branch(radio, root, wired, demand, consumers));
     }
 
     private void allocate(Map<IGridNode, IGridNode> planned) {
@@ -256,7 +286,7 @@ final class ChannelPool {
             // A cable tree cannot be split across two AE parents. Give the
             // remaining capacity to a partial branch and let AE queue its
             // excess consumers. A single consumer still waits at a full pool.
-            if (best == null && (branch.wired || branch.consumers.size() > 1 || branch.bindings.size() > 1)) {
+            if (best == null && (branch.wired || branch.consumers.size() > 1)) {
                 for (var input : inputs) {
                     if (best == null || input.reserved < best.reserved) best = input;
                 }
@@ -281,8 +311,12 @@ final class ChannelPool {
         // Grid callbacks can transfer bindings synchronously. Never iterate
         // the live registry here, and wait for a split before reconnecting.
         planned.forEach((root, input) -> {
-            if (LINKS.containsKey(root) || root.grid() == input.grid()) return;
-            if (root.grid().getPathingService().getControllerState() != ControllerState.NO_CONTROLLER) return;
+            if (LINKS.containsKey(root)) return;
+            // The first uplink merges the whole component. Same-grid siblings
+            // still need their own edge, otherwise the first machine caps all at 8.
+            if (root.grid() != input.grid() && root.grid().getPathingService().getControllerState()
+                    != ControllerState.NO_CONTROLLER) return;
+            if (root.getConnections().stream().anyMatch(edge -> edge.getOtherSide(root) == input)) return;
             LINKS.put(root, new Link(input, GridHelper.createConnection(root, input)));
         });
     }
@@ -299,11 +333,9 @@ final class ChannelPool {
                 load.wired += link.edge.getUsedChannels();
             } else {
                 load.wireless += link.edge.getUsedChannels();
-                for (var member : branch.bindings) {
-                    if (member.isOnline()) {
-                        CONNECTED.put(member, branch.radio);
-                        load.devices++;
-                    }
+                if (branch.root.isOnline()) {
+                    CONNECTED.put(branch.root, branch.radio);
+                    load.devices++;
                 }
             }
         }
