@@ -117,3 +117,13 @@ extendedae_plus.probe.remote_load=Remote channels: %s
 extendedae_plus.probe.remaining=Remaining channels: %s
 extendedae_plus.probe.source_faces=Transmitter controller faces
 extendedae_plus.probe.pool_queued=Devices waiting in pool: %s
+
+tile.extendedae_plus.4x_crafting_accelerator.name=4x Crafting Accelerator
+
+tile.extendedae_plus.16x_crafting_accelerator.name=16x Crafting Accelerator
+
+tile.extendedae_plus.64x_crafting_accelerator.name=64x Crafting Accelerator
+
+tile.extendedae_plus.256x_crafting_accelerator.name=256x Crafting Accelerator
+
+tile.extendedae_plus.1024x_crafting_accelerator.name=1024x Crafting Accelerator

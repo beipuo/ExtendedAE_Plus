@@ -117,3 +117,13 @@ extendedae_plus.probe.remote_load=远端已用频道：%s
 extendedae_plus.probe.remaining=剩余频道：%s
 extendedae_plus.probe.source_faces=发送端控制器接入面
 extendedae_plus.probe.pool_queued=频道池等待设备：%s
+
+tile.extendedae_plus.4x_crafting_accelerator.name=4x并行处理单元
+
+tile.extendedae_plus.16x_crafting_accelerator.name=16x并行处理单元
+
+tile.extendedae_plus.64x_crafting_accelerator.name=64x并行处理单元
+
+tile.extendedae_plus.256x_crafting_accelerator.name=256x并行处理单元
+
+tile.extendedae_plus.1024x_crafting_accelerator.name=1024x并行处理单元
