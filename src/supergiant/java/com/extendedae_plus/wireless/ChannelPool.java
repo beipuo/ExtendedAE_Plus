@@ -2,6 +2,7 @@ package com.extendedae_plus.wireless;
 
 import ae2.api.networking.GridFlags;
 import ae2.api.networking.GridHelper;
+import ae2.api.networking.IGrid;
 import ae2.api.networking.IGridConnection;
 import ae2.api.networking.IGridMultiblock;
 import ae2.api.networking.IGridNode;
@@ -79,18 +80,34 @@ final class ChannelPool {
     }
 
     static ChannelPool discover(RadioTile tile) {
-        var pool = new ChannelPool(tile);
+        // A newly placed controller may still be booting, or belong to a separate
+        // grid. Neither should invalidate the other five physical inputs.
+        var groups = new IdentityHashMap<IGrid, ChannelPool>();
+        var previous = LINKS.get(tile.getGridNode());
+        ChannelPool active = null;
+        ChannelPool largest = null;
         for (var side : EnumFacing.values()) {
             var port = tile.getGridNode(side);
             var edge = wire(port, side);
             if (edge == null || !(edge.getOtherSide(port).getOwner() instanceof TileController)) continue;
-            // Reject ambiguous sources even if one controller is currently unpowered.
-            if (!pool.inputs.isEmpty() && pool.inputs.getFirst().port.grid() != port.grid()) return null;
-            if (!port.isPowered() || port.grid().getPathingService().getControllerState()
-                    != ControllerState.CONTROLLER_ONLINE) return null;
-            pool.inputs.add(new Input(side, port, edge));
+            if (!port.isPowered()) continue;
+            var grid = port.grid();
+            if (grid.getPathingService().getControllerState() != ControllerState.CONTROLLER_ONLINE) continue;
+
+            var pool = groups.computeIfAbsent(grid, ignored -> new ChannelPool(tile));
+            var input = new Input(side, port, edge);
+            if (previous != null && previous.input == port) {
+                // Keep the main node on its existing face when a lower-ordinal
+                // face appears. Moving it would reboot every attached receiver.
+                pool.inputs.addFirst(input);
+            } else {
+                pool.inputs.add(input);
+            }
+            if (previous != null && tile.getGridNode().grid() == grid) active = pool;
+            if (largest == null || pool.inputs.size() > largest.inputs.size()) largest = pool;
         }
-        return pool.inputs.isEmpty() ? null : pool;
+        // Never split a receiver's devices between unrelated ME networks.
+        return active != null ? active : largest;
     }
 
     private record Branch(RadioTile radio, IGridNode root, boolean wired, int demand,
