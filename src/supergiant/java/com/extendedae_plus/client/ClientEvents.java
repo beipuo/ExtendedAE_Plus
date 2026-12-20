@@ -8,11 +8,6 @@ import ae2.core.AEConfig;
 import ae2.core.network.clientbound.IProviderSelectionPageReceiver;
 import ae2.integration.abstraction.ItemListMod;
 import ae2.integration.modules.hei.GenericIngredientHelper;
-import ae2.client.render.crafting.CraftingCubeModel;
-import com.extendedae_plus.AcceleratorTier;
-import net.minecraftforge.client.event.TextureStitchEvent;
-import net.minecraftforge.client.event.ModelBakeEvent;
-import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import com.extendedae_plus.Content;
 import com.extendedae_plus.ExtendedAEPlus;
 import net.minecraft.client.gui.GuiScreen;
@@ -23,6 +18,7 @@ import net.minecraft.util.text.TextFormatting;
 import net.minecraftforge.client.event.GuiScreenEvent;
 import net.minecraftforge.client.event.ModelRegistryEvent;
 import net.minecraftforge.client.model.ModelLoader;
+import net.minecraftforge.client.model.ModelLoaderRegistry;
 import net.minecraftforge.client.settings.KeyConflictContext;
 import net.minecraftforge.fml.client.registry.ClientRegistry;
 import net.minecraftforge.fml.common.Mod;
@@ -39,27 +35,8 @@ public final class ClientEvents {
     private ClientEvents() {}
 
     @SubscribeEvent
-    public static void stitchAccelerators(TextureStitchEvent.Pre event) {
-        for (var tier : AcceleratorTier.values()) {
-            new CraftingCubeModel(tier.getVisualDefinition()).getTextures().forEach(event.getMap()::registerSprite);
-        }
-    }
-
-    // AE2S registers its built-in formed models under ae2, not the addon namespace.
-    @SubscribeEvent
-    public static void bakeAccelerators(ModelBakeEvent event) {
-        for (var tier : AcceleratorTier.values()) {
-            var model = new CraftingCubeModel(tier.getVisualDefinition());
-            var baked = model.bake(model.getDefaultState(), DefaultVertexFormats.BLOCK, ModelLoader.defaultTextureGetter());
-            for (boolean powered : new boolean[]{false, true}) {
-                var key = new ModelResourceLocation(tier.id(), "formed=true,powered=" + powered);
-                event.getModelRegistry().putObject(key, baked);
-            }
-        }
-    }
-
-    @SubscribeEvent
     public static void registerModels(ModelRegistryEvent event) {
+        ModelLoaderRegistry.registerLoader(new AcceleratorModelLoader());
         for (Item item : Content.ITEMS) {
             ModelLoader.setCustomModelResourceLocation(item, 0, new ModelResourceLocation(item.getRegistryName(), "inventory"));
         }
