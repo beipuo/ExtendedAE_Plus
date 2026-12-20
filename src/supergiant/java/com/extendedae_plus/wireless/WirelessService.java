@@ -1,27 +1,21 @@
 package com.extendedae_plus.wireless;
 
-import ae2.api.networking.GridFlags;
-import ae2.api.networking.GridHelper;
-import ae2.api.networking.IGridConnection;
 import ae2.api.networking.IGridNode;
 import ae2.api.networking.IGridService;
 import ae2.api.networking.IGridServiceProvider;
-import ae2.api.networking.IManagedGridNode;
 import com.extendedae_plus.ExtendedAEPlus;
 import com.extendedae_plus.PlusConfig;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.world.WorldServer;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Set;
+import java.util.UUID;
 
 /**
  * Grid callbacks only update membership. Physical links are reconciled after the
@@ -30,8 +24,6 @@ import java.util.Set;
 @Mod.EventBusSubscriber(modid = ExtendedAEPlus.ID)
 public final class WirelessService implements IGridService, IGridServiceProvider {
     private static final Map<IGridNode, WirelessService> ENDPOINTS = new LinkedHashMap<>();
-    private static final Map<IGridNode, IGridConnection> LINKS = new IdentityHashMap<>();
-    private static final Map<Long, IManagedGridNode> HUBS = new HashMap<>();
     private static final Map<Long, Integer> ONLINE = new HashMap<>();
     private static final Map<Channel, IGridNode> MASTERS = new HashMap<>();
     private static int countdown;
@@ -61,8 +53,7 @@ public final class WirelessService implements IGridService, IGridServiceProvider
     public static void clear() {
         AutoLinks.clear();
         ENDPOINTS.clear();
-        LINKS.clear();
-        HUBS.clear();
+        ChannelPool.clear();
         ONLINE.clear();
         MASTERS.clear();
         countdown = 0;
@@ -83,106 +74,50 @@ public final class WirelessService implements IGridService, IGridServiceProvider
         }
         countdown = 10;
 
-        var nodes = new ArrayList<>(ENDPOINTS.keySet());
-        for (var node : nodes) ((RadioTile) node.getOwner()).refreshUplink();
-        var requests = new IdentityHashMap<IGridNode, IGridNode>();
-        var channels = new IdentityHashMap<IGridNode, Channel>();
-        var activeMasters = new HashMap<Channel, IGridNode>();
-        Set<Long> activeHubs = new HashSet<>();
+        var radios = new ArrayList<RadioTile>();
+        var targets = new HashMap<UUID, RadioTile>();
+        var pools = new IdentityHashMap<RadioTile, ChannelPool>();
+        var senders = new HashMap<Channel, IGridNode>();
+        var channels = new LinkedHashMap<RadioTile, Channel>();
         ONLINE.clear();
-
-        for (var node : nodes) {
-            if (node.getOwner() instanceof RadioTile tile && tile.isLabeled()) {
-                if (tile.label().isEmpty()) {
+        for (var node : ENDPOINTS.keySet()) {
+            var radio = (RadioTile) node.getOwner();
+            if (radio.isInvalid() || radio.getGridNode() != node) continue;
+            radios.add(radio);
+            targets.put(radio.id(), radio);
+            var pool = ChannelPool.discover(radio);
+            if (pool != null) pools.put(radio, pool);
+            if (radio.isLabeled()) {
+                if (radio.label().isEmpty()) continue;
+                long id = Labels.get(radio.getWorld()).resolve(radio.namespace(), radio.label());
+                if (id == 0 || id != radio.frequency()) {
+                    radio.setLabel("", 0);
                     continue;
                 }
-                long id = Labels.get(tile.getWorld()).resolve(tile.namespace(), tile.label());
-                if (id == 0 || id != tile.frequency()) {
-                    tile.setLabel("", 0);
-                    continue;
-                }
-                activeHubs.add(id);
-                var hub = HUBS.computeIfAbsent(id, key -> createHub(node.getLevel().getMinecraftServer().getWorld(0)));
-                requests.put(node, hub.getNode());
-                ONLINE.merge(id, 1, Integer::sum);
-                continue;
             }
-            Channel channel = channel(node);
-            if (channel == null) {
-                continue;
-            }
-            if (node.getOwner() instanceof RadioTile radio && radio.master()) {
-                // Preserve the first live master when unrelated devices join the grid.
-                if (MASTERS.get(channel) == node) {
-                    activeMasters.put(channel, node);
-                } else {
-                    activeMasters.putIfAbsent(channel, node);
-                }
-            } else {
-                channels.put(node, channel);
+            if (radio.frequency() == 0) continue;
+            var channel = new Channel(radio.namespace(), radio.frequency(), radio.isLabeled());
+            channels.put(radio, channel);
+            // A controller contact always belongs to its local grid. Only a configured
+            // transmitter (or an automatically elected label owner) may export it.
+            if (pool != null && (radio.isLabeled() || radio.master())) {
+                if (MASTERS.get(channel) == node) senders.put(channel, node);
+                else senders.putIfAbsent(channel, node);
             }
         }
         MASTERS.clear();
-        MASTERS.putAll(activeMasters);
-        channels.forEach((node, key) -> {
-            var master = MASTERS.get(key);
-            if (master != null && inRange(node, master)) {
-                requests.put(node, master);
+        MASTERS.putAll(senders);
+        channels.forEach((radio, channel) -> {
+            var source = senders.get(channel);
+            if (source == null) return;
+            if (source != radio.getGridNode()) {
+                if (pools.containsKey(radio) || ChannelPool.touchesController(radio)
+                        || (!radio.isLabeled() && radio.master()) || !inRange(radio.getGridNode(), source)) return;
+                pools.put(radio, pools.get((RadioTile) source.getOwner()));
             }
+            if (radio.isLabeled()) ONLINE.merge(channel.number(), 1, Integer::sum);
         });
-
-        // Remove every stale link before joining the next channel.
-        var stale = new ArrayList<IGridConnection>();
-        LINKS.entrySet().removeIf(entry -> {
-            var node = entry.getKey();
-            var link = entry.getValue();
-            if (!node.getConnections().contains(link)) {
-                return true;
-            }
-            if (link.getOtherSide(node) != requests.get(node)) {
-                stale.add(link);
-                return true;
-            }
-            return false;
-        });
-        for (var old : stale) {
-            old.destroy();
-        }
-        HUBS.entrySet().removeIf(entry -> {
-            if (activeHubs.contains(entry.getKey())) {
-                return false;
-            }
-            entry.getValue().destroy();
-            return true;
-        });
-        requests.forEach((node, target) -> {
-            if (target != null && node != target && !LINKS.containsKey(node)
-                    && node.getConnections().stream().noneMatch(c -> c.getOtherSide(node) == target)) {
-                LINKS.put(node, GridHelper.createConnection(node, target));
-            }
-        });
-        AutoLinks.refresh(nodes);
-        for (var node : nodes) {
-            if (node.getOwner() instanceof RadioTile radio) {
-                boolean primary = radio.master() && MASTERS.get(channel(node)) == node;
-                radio.setLinkState(primary || LINKS.containsKey(node) || radio.usage().devices() > 0);
-            }
-        }
-    }
-
-    private static IManagedGridNode createHub(WorldServer level) {
-        var hub = GridHelper.createManagedNode(new LabelHub(), (host, node) -> {})
-                .setFlags(GridFlags.DENSE_CAPACITY).setIdlePowerUsage(0).setInWorldNode(false);
-        hub.create(level, null);
-        return hub;
-    }
-
-    private static Channel channel(IGridNode node) {
-        Object host = node.getOwner();
-        if (host instanceof RadioTile radio) {
-            return radio.frequency() == 0 ? null : new Channel(radio.namespace(), radio.frequency());
-        }
-        return null;
+        ChannelPool.refresh(radios, pools, targets);
     }
 
     private static boolean inRange(IGridNode node, IGridNode master) {
@@ -194,6 +129,5 @@ public final class WirelessService implements IGridService, IGridServiceProvider
                 && ((RadioTile) node.getOwner()).getPos().distanceSq(((RadioTile) master.getOwner()).getPos()) <= range * range;
     }
 
-    private record Channel(String namespace, long number) {}
-    private static final class LabelHub {}
+    private record Channel(String namespace, long number, boolean labeled) {}
 }
