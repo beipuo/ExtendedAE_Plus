@@ -141,9 +141,6 @@ public class RadioTile extends AENetworkedTile {
                 lowest = load;
             }
         }
-        var main = getGridNode();
-        if (best == null && available(main) && main.hasGridBooted()
-                && main.getUsedChannels() + reserved.getOrDefault(main, 0) < main.getMaxChannels()) return main;
         return best;
     }
 
@@ -215,20 +212,6 @@ public class RadioTile extends AENetworkedTile {
             used += load;
             if (limit == Integer.MAX_VALUE) infinite = true;
             else capacity += load + spare(port, limit - load, allocated);
-        }
-        var main = getGridNode();
-        if (main != null) {
-            var traffic = AutoLinks.traffic(this, main);
-            devices += traffic.devices();
-            raw += traffic.raw();
-            required += traffic.required();
-            if (uplink == null && main.isPowered()) {
-                int load = traffic.used();
-                used += load;
-                int limit = main.getMaxChannels();
-                if (limit == Integer.MAX_VALUE) infinite = true;
-                else capacity += load + spare(main, limit - load, allocated);
-            }
         }
         usage = new Usage(used, infinite ? Integer.MAX_VALUE : (int) Math.min(capacity, Integer.MAX_VALUE),
                 devices, waiting, raw, required, faces);
