@@ -86,6 +86,8 @@ processResources {
     // Keep one copy of original artwork and only package resources used by this port.
     from('src/main/resources/assets/extendedae_plus') {
         into 'assets/extendedae_plus'
+        include 'textures/block/crafting/*.png', 'models/block/crafting/*x_accelerator.json'
+        include 'models/item/*x_crafting_accelerator.json'
         include 'structures/ultimate_super_assembler_matrix.json'
         include 'models/block/mirror_pattern_provider*.json', 'textures/block/mirror_pattern_provider/**'
         include 'models/block/assembler_matrix_*.json', 'textures/block/assembler_matrix_*.png'

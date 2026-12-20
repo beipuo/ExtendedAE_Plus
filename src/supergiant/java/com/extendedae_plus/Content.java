@@ -61,6 +61,9 @@ public final class Content {
             ? block("charged_redstone_block", new Block(Material.IRON).setHardness(3)) : null;
 
     static {
+        for (var tier : AcceleratorTier.values()) {
+            block(tier.id().getPath(), new ae2.block.crafting.CraftingUnitBlock(tier));
+        }
         for (String doll : List.of("c-h716", "fish_dan_", "_leng", "xbai")) {
             block(doll, new DollBlock());
         }
@@ -86,6 +89,9 @@ public final class Content {
 
     @SubscribeEvent
     public static void registerBlocks(RegistryEvent.Register<Block> event) {
+        for (var tier : AcceleratorTier.values()) {
+            ae2.core.registries.CraftingUnitRegistry.getInstance().register(tier);
+        }
         BLOCKS.forEach(event.getRegistry()::register);
         registerTile(CUTTER, CutterTile.class);
         registerTile(TAG_INTERFACE, TagInterfaceTile.class);

@@ -8,6 +8,11 @@ import ae2.core.AEConfig;
 import ae2.core.network.clientbound.IProviderSelectionPageReceiver;
 import ae2.integration.abstraction.ItemListMod;
 import ae2.integration.modules.hei.GenericIngredientHelper;
+import ae2.client.render.crafting.CraftingCubeModel;
+import com.extendedae_plus.AcceleratorTier;
+import net.minecraftforge.client.event.TextureStitchEvent;
+import net.minecraftforge.client.event.ModelBakeEvent;
+import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import com.extendedae_plus.Content;
 import com.extendedae_plus.ExtendedAEPlus;
 import net.minecraft.client.gui.GuiScreen;
@@ -32,6 +37,26 @@ public final class ClientEvents {
             KeyConflictContext.GUI, Keyboard.KEY_F, "key.categories.extendedae_plus");
 
     private ClientEvents() {}
+
+    @SubscribeEvent
+    public static void stitchAccelerators(TextureStitchEvent.Pre event) {
+        for (var tier : AcceleratorTier.values()) {
+            new CraftingCubeModel(tier.getVisualDefinition()).getTextures().forEach(event.getMap()::registerSprite);
+        }
+    }
+
+    // AE2S registers its built-in formed models under ae2, not the addon namespace.
+    @SubscribeEvent
+    public static void bakeAccelerators(ModelBakeEvent event) {
+        for (var tier : AcceleratorTier.values()) {
+            var model = new CraftingCubeModel(tier.getVisualDefinition());
+            var baked = model.bake(model.getDefaultState(), DefaultVertexFormats.BLOCK, ModelLoader.defaultTextureGetter());
+            for (boolean powered : new boolean[]{false, true}) {
+                var key = new ModelResourceLocation(tier.id(), "formed=true,powered=" + powered);
+                event.getModelRegistry().putObject(key, baked);
+            }
+        }
+    }
 
     @SubscribeEvent
     public static void registerModels(ModelRegistryEvent event) {
