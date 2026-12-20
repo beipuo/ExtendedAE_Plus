@@ -56,18 +56,24 @@ public final class PlusProbeIntegration implements TopIntegration, IProbeInfoPro
             if (radio.locked()) line(info, "locked");
         }
         line(info, radio.linked() ? "linked" : "unlinked");
-        var usage = radio.probeUsage();
+        var usage = radio.usage();
         line(info, "channels", usage.channels() + " / " + limit(usage.capacity()));
+        if (usage.remote()) line(info, "local", usage.local());
+        else if (usage.capacity() > 0) line(info, "receivers", usage.receivers());
         line(info, "wireless_devices", usage.devices());
         if (expanded) {
+            if (usage.remote()) line(info, "source_faces");
             for (var side : EnumFacing.values()) {
                 var face = usage.faces().get(side);
                 if (face == null) continue;
                 line(info, "face." + side.getName(), face.used(), limit(face.capacity()));
             }
             if (usage.faces().isEmpty()) line(info, "no_faces");
-            line(info, "wireless_raw", usage.raw(), usage.required());
-            line(info, "queued", usage.waiting());
+            line(info, "local_load", usage.wireless(), usage.wired());
+            if (!usage.remote()) line(info, "remote_load", Math.max(0, usage.channels() - usage.local()));
+            line(info, "remaining", usage.capacity() == Integer.MAX_VALUE ? "∞"
+                    : Integer.toString(Math.max(0, usage.capacity() - usage.channels())));
+            line(info, usage.remote() ? "queued" : "pool_queued", usage.waiting());
         }
     }
 
