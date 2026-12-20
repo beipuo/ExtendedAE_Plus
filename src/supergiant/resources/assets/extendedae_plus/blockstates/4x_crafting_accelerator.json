@@ -1,10 +1,10 @@
 {
   "variants": {
     "formed=true,powered=true": {
-      "model": "extendedae_plus:crafting/4x_accelerator"
+      "model": "extendedae_plus:crafting/4x_accelerator_formed_v2"
     },
     "formed=true,powered=false": {
-      "model": "extendedae_plus:crafting/4x_accelerator"
+      "model": "extendedae_plus:crafting/4x_accelerator_formed_v2"
     },
     "formed=false,powered=true": {
       "model": "extendedae_plus:crafting/4x_accelerator"
