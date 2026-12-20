@@ -102,6 +102,7 @@ public class RadioTile extends AENetworkedTile {
 
     private static int faceCapacity(IGridNode port, IGridConnection wire) {
         var upstream = wire.getOtherSide(port);
+        if (!reachesController(upstream, port)) return 0;
         int capacity = port.getMaxChannels();
         // A controller is a route root, not a transit node.
         if (!(upstream.getOwner() instanceof TileController)) {
@@ -110,6 +111,19 @@ public class RadioTile extends AENetworkedTile {
         var pathing = port.grid().getPathingService();
         return pathing.getControllerState() == ControllerState.NO_CONTROLLER
                 ? Math.min(capacity, pathing.channelMode().getAdHocNetworkChannels()) : capacity;
+    }
+
+    private static boolean reachesController(IGridNode start, IGridNode origin) {
+        var visited = java.util.Collections.newSetFromMap(new IdentityHashMap<IGridNode, Boolean>());
+        IGridNode current = start;
+        while (current != null && visited.add(current)) {
+            if (current.getOwner() instanceof TileController) return true;
+            if (!(current instanceof GridNode node) || node.getControllerRoute() == null) return false;
+            var route = node.getControllerRoute();
+            if (route == origin) return false;
+            current = route;
+        }
+        return false;
     }
 
     IGridNode selectPort(Map<IGridNode, Integer> reserved) {
